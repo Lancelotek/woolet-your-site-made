@@ -218,6 +218,12 @@ const ClarityRouteGuard = () => {
   return null;
 };
 
+// Internal consoles: the consent banner only covers the order list there.
+// Admin pages never load analytics (see ClarityRouteGuard), so nothing needs
+// consent. Customer-facing forms (bespoke/shipping, workshop) keep the banner.
+const STAFF_PATH_RE = /^\/[a-z]{2}\/(admin|crm|payments)(\/|$)/;
+const PublicCookieBanner = () =>
+  typeof window !== "undefined" && STAFF_PATH_RE.test(window.location.pathname) ? null : <CookieBanner />;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -505,7 +511,7 @@ const App = () => (
         <TawkChatWrapper />
         <ClarityRouteGuard />
       </BrowserRouter>
-      <CookieBanner />
+      <PublicCookieBanner />
       </ErrorBoundary>
     </TooltipProvider>
   </QueryClientProvider>

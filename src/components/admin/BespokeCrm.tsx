@@ -22,8 +22,8 @@ const T = {
   bg: "#0b0a09",
   panel: "#141210",
   ink: "#efe9df",
-  dim: "rgba(239,233,223,0.66)",
-  mute: "rgba(239,233,223,0.40)",
+  dim: "rgba(239,233,223,0.78)",
+  mute: "rgba(239,233,223,0.56)",
   gold: "#c2a05a",
   hair: "rgba(239,233,223,0.10)",
 };
@@ -43,7 +43,7 @@ export interface CrmEvent {
 }
 
 const chip = (active: boolean): React.CSSProperties => ({
-  fontSize: 10,
+  fontSize: 12,
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   padding: "6px 10px",
@@ -90,7 +90,7 @@ export function StageCell({
   return (
     <div style={{ display: "grid", gap: 6, minWidth: 150 }}>
       <StageBar stage={stage} />
-      <div style={{ fontSize: 11, color: T.dim, letterSpacing: "0.04em" }}>
+      <div style={{ fontSize: 13, color: T.dim, letterSpacing: "0.04em" }}>
         {crmStageSummary(stage)}
       </div>
       {stage < SHIPPED_STAGE && (
@@ -110,11 +110,10 @@ export function StageCell({
             background: "none",
             border: `1px solid ${T.hair}`,
             color: T.gold,
-            padding: "5px 10px",
-            borderRadius: 2,
-            fontSize: 10,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
+            padding: "6px 10px",
+            borderRadius: 6,
+            fontSize: 13,
+            fontWeight: 500,
             cursor: busy ? "wait" : "pointer",
             fontFamily: SANS,
             opacity: busy ? 0.6 : 1,
@@ -163,7 +162,7 @@ export function StageFilterBar({
       {value !== "all" && (
         <p
           role="status"
-          style={{ fontSize: 11, color: T.mute, margin: "9px 0 0", fontFamily: SANS }}
+          style={{ fontSize: 13, color: T.mute, margin: "9px 0 0", fontFamily: SANS }}
         >
           Showing {shown} of {orders.length} orders · {crmStageLabel(value)}{" "}
           <button
@@ -174,7 +173,7 @@ export function StageFilterBar({
               border: "none",
               color: T.gold,
               cursor: "pointer",
-              fontSize: 11,
+              fontSize: 13,
               textDecoration: "underline",
               padding: 0,
               fontFamily: SANS,
@@ -233,7 +232,7 @@ export function UndoBar({
         maxWidth: "calc(100vw - 32px)",
       }}
     >
-      <span style={{ fontSize: 12, color: T.ink }}>{label}</span>
+      <span style={{ fontSize: 14, color: T.ink }}>{label}</span>
       <button
         type="button"
         disabled={busy}
@@ -289,7 +288,7 @@ function CopyButton({ value }: { value: string }) {
         color: T.ink,
         padding: "6px 10px",
         borderRadius: 2,
-        fontSize: 10,
+        fontSize: 12,
         letterSpacing: "0.14em",
         textTransform: "uppercase",
         cursor: "pointer",
@@ -467,7 +466,7 @@ export function PipelinePanel({
     <section style={{ marginTop: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>Timeline</h3>
-        <span style={{ fontSize: 11, color: T.mute }}>
+        <span style={{ fontSize: 13, color: T.mute }}>
           {progress.done} of {progress.total} done · {crmStageLabel(stage)}
         </span>
       </div>
@@ -496,7 +495,7 @@ export function PipelinePanel({
                   title={s.locked ? "Not available yet" : `${who} ticks this`}
                   style={{
                     marginTop: 2, width: 20, height: 20, flex: "0 0 20px", display: "grid", placeItems: "center", borderRadius: 2,
-                    fontSize: 11, fontWeight: 700,
+                    fontSize: 13, fontWeight: 700,
                     background: s.done ? T.gold : "none",
                     color: s.done ? "#1f1b16" : T.mute,
                     border: `1px ${s.done ? "solid" : "dashed"} ${s.done ? "rgba(194,160,90,0.65)" : T.hair}`,
@@ -506,11 +505,11 @@ export function PipelinePanel({
                 </span>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: s.done ? T.ink : T.dim, fontWeight: s.done ? 500 : 400 }}>
+                <div style={{ fontSize: 15, color: s.done ? T.ink : T.dim, fontWeight: s.done ? 500 : 400 }}>
                   <span style={{ color: T.mute, marginRight: 6 }}>{n + 1}.</span>
                   {s.label}
                 </div>
-                <div style={{ fontSize: 11, color: T.mute, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 13, color: T.mute, lineHeight: 1.5 }}>
                   {pendingKey === s.key ? "Saving…" : s.at ? fmtDate(s.at) : s.done ? "Done" : "Open"} · {who}
                   {s.hint ? ` · ${s.hint}` : ""}
                 </div>
@@ -543,10 +542,10 @@ export function PipelinePanel({
             padding: "10px 12px",
           }}
         >
-          <span style={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>
+          <span style={{ fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>
             Tracking
           </span>
-          <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", color: T.ink, fontSize: 13 }}>
+          <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", color: T.ink, fontSize: 15 }}>
             {order.courier ? `${order.courier} · ` : ""}
             {order.tracking_number}
           </span>
@@ -555,7 +554,7 @@ export function PipelinePanel({
       )}
 
       <label style={{ display: "block", marginTop: 16 }}>
-        <span style={{ display: "block", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute, marginBottom: 5 }}>
+        <span style={{ display: "block", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute, marginBottom: 5 }}>
           Notes
         </span>
         <textarea
@@ -571,7 +570,7 @@ export function PipelinePanel({
             color: T.ink,
             borderRadius: 2,
             fontFamily: SANS,
-            fontSize: 13,
+            fontSize: 15,
             resize: "vertical",
           }}
         />
@@ -587,7 +586,7 @@ export function PipelinePanel({
             color: notesDirty ? "#1f1b16" : T.mute,
             padding: "9px 16px",
             borderRadius: 2,
-            fontSize: 11,
+            fontSize: 13,
             letterSpacing: "0.14em",
             textTransform: "uppercase",
             fontWeight: 600,
@@ -598,13 +597,13 @@ export function PipelinePanel({
           {busy ? "Saving…" : notesDirty ? "Save notes" : "Saved"}
         </button>
         {notesDirty && (
-          <span style={{ fontSize: 11, color: T.gold, fontFamily: SANS }}>Unsaved changes</span>
+          <span style={{ fontSize: 13, color: T.gold, fontFamily: SANS }}>Unsaved changes</span>
         )}
       </div>
       {msg && (
         <p
           role="status"
-          style={{ color: msg.tone === "bad" ? "#e2725b" : T.dim, fontSize: 12, marginTop: 10 }}
+          style={{ color: msg.tone === "bad" ? "#e2725b" : T.dim, fontSize: 14, marginTop: 10 }}
         >
           {msg.text}
         </p>
@@ -612,9 +611,9 @@ export function PipelinePanel({
 
       <h4 style={{ fontFamily: SERIF, fontSize: 17, margin: "20px 0 4px" }}>Activity</h4>
       {events.length === 0 ? (
-        <p style={{ color: T.mute, fontSize: 12, margin: 0 }}>Nothing recorded yet.</p>
+        <p style={{ color: T.mute, fontSize: 14, margin: 0 }}>Nothing recorded yet.</p>
       ) : (
-        <ul style={{ margin: 0, padding: 0, listStyle: "none", fontSize: 12, color: T.dim, lineHeight: 1.8 }}>
+        <ul style={{ margin: 0, padding: 0, listStyle: "none", fontSize: 14, color: T.dim, lineHeight: 1.8 }}>
           {events.map((e) => (
             <li key={e.id} style={{ borderTop: `1px solid ${T.hair}`, padding: "7px 0" }}>
               {fmtDate(e.created_at)} ·{" "}
@@ -646,7 +645,7 @@ export function PipelinePanel({
             <h3 id="crm-ship-title" style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>
               Mark as shipped
             </h3>
-            <p style={{ color: T.dim, fontSize: 12, margin: "0 0 14px", lineHeight: 1.6 }}>
+            <p style={{ color: T.dim, fontSize: 14, margin: "0 0 14px", lineHeight: 1.6 }}>
               A tracking number is required before an order is marked as shipped. Press Esc to close.
             </p>
             {[
@@ -654,7 +653,7 @@ export function PipelinePanel({
               { label: "Tracking number", value: tracking, set: setTracking, placeholder: "1234567890", ref: undefined },
             ].map((f) => (
               <label key={f.label} style={{ display: "block", marginBottom: 10 }}>
-                <span style={{ display: "block", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute, marginBottom: 5 }}>
+                <span style={{ display: "block", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute, marginBottom: 5 }}>
                   {f.label}
                 </span>
                 <input
@@ -671,11 +670,11 @@ export function PipelinePanel({
                     }
                   }}
                   placeholder={f.placeholder}
-                  style={{ width: "100%", minHeight: 44, padding: "10px 12px", background: T.bg, border: `1px solid ${T.hair}`, color: T.ink, borderRadius: 2, fontFamily: SANS, fontSize: 13 }}
+                  style={{ width: "100%", minHeight: 44, padding: "10px 12px", background: T.bg, border: `1px solid ${T.hair}`, color: T.ink, borderRadius: 2, fontFamily: SANS, fontSize: 15 }}
                 />
               </label>
             ))}
-            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "4px 0 12px", fontSize: 12, color: T.dim, lineHeight: 1.5 }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "4px 0 12px", fontSize: 14, color: T.dim, lineHeight: 1.5 }}>
               <input
                 type="checkbox"
                 checked={notifyShip}
@@ -701,7 +700,7 @@ export function PipelinePanel({
                   color: "#1f1b16",
                   padding: "10px 16px",
                   borderRadius: 2,
-                  fontSize: 11,
+                  fontSize: 13,
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",
                   fontWeight: 600,
