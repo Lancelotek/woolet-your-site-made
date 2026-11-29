@@ -3,6 +3,7 @@ import { renderAltFromParts } from "@/lib/bespoke-render-alt";
 import { RenderCacheAdmin } from "@/components/admin/RenderCacheAdmin";
 import { Fragment, useCallback, useEffect, useRef, useState, isValidElement } from "react";
 import { Helmet } from "react-helmet-async";
+import { useParams } from "react-router-dom";
 import { Check, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { STAGE_LABELS, type BespokeStage } from "@/lib/bespoke-case";
@@ -10,13 +11,16 @@ import { bespokeOrderGaps, lensWithStrength, needsReadingStrength } from "@/lib/
 import { COUNTRY_CODES, countryLabel } from "@/data/shipping-countries";
 import { exportShippingCsv, exportShippingXlsx } from "@/lib/bespoke-shipping-export";
 import { crmErrorMessage, crmStageLabel, crmStageOf, SHIPPED_STAGE } from "@/lib/bespoke-crm";
+import { PipelinePanel, UndoBar, type CrmEvent } from "@/components/admin/BespokeCrm";
 import {
-  PipelinePanel,
-  StageCell,
-  StageFilterBar,
-  UndoBar,
-  type CrmEvent,
-} from "@/components/admin/BespokeCrm";
+  A,
+  ADMIN_SANS,
+  DeleteDialog,
+  OrderTable,
+  OrderToolbar,
+  type RowAction,
+} from "@/components/admin/BespokeOrderList";
+import { archivedAt, matchesSearch, orderInView, type OrderView } from "@/lib/bespoke-order-list";
 import { BalancePanel } from "@/components/admin/BespokeBalance";
 import { WorkshopFilesPanel } from "@/components/admin/BespokeWorkshopFiles";
 
@@ -24,8 +28,8 @@ const T = {
   bg: "#0b0a09",
   panel: "#141210",
   ink: "#efe9df",
-  dim: "rgba(239,233,223,0.66)",
-  mute: "rgba(239,233,223,0.40)",
+  dim: "rgba(239,233,223,0.78)",
+  mute: "rgba(239,233,223,0.56)",
   gold: "#c2a05a",
   hair: "rgba(239,233,223,0.10)",
 };
@@ -111,8 +115,10 @@ const s = (v: unknown) => (v == null ? null : String(v));
 
 const PW_KEY = "wlt_bespoke_admin_pw";
 const STAGE_FILTER_KEY = "wlt_bespoke_stage_filter";
+const VIEW_KEY = "wlt_bespoke_view";
 
 export default function BespokeAdmin() {
+  const { lang = "en" } = useParams();
   const [password, setPassword] = useState(() => {
     try {
       return localStorage.getItem(PW_KEY) ?? "";
@@ -144,6 +150,26 @@ export default function BespokeAdmin() {
     { id: string; from: number; to: number; label: string } | null
   >(null);
   const [undoBusy, setUndoBusy] = useState(false);
+  const [view, setView] = useState<OrderView>(() => {
+    try {
+      const v = localStorage.getItem(VIEW_KEY);
+      return v === "shipped" || v === "archived" || v === "all" ? v : "active";
+    } catch {
+      return "active";
+    }
+  });
+  const [query, setQuery] = useState("");
+  const [adminTab, setAdminTab] = useState<"orders" | "settings">("orders");
+  const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [initialEdit, setInitialEdit] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* ignore */
+    }
+  }, [view]);
 
   useEffect(() => {
     try {
@@ -153,11 +179,16 @@ export default function BespokeAdmin() {
     }
   }, [stageFilter]);
 
-  const stageRows =
-    stageFilter === "all"
-      ? rows
-      : rows.filter((r) => crmStageOf(r as unknown as Record<string, unknown>) === stageFilter);
-  const visibleRows = tintFilter === "all" ? stageRows : stageRows.filter((r) => r.lens_tint_code === tintFilter);
+  const visibleRows = rows.filter((r) => {
+    const o = r as unknown as Record<string, unknown>;
+    if (!orderInView(o, view)) return false;
+    if (view !== "archived" && stageFilter !== "all" && crmStageOf(o) !== stageFilter) return false;
+    if (tintFilter !== "all" && r.lens_tint_code !== tintFilter) return false;
+    return matchesSearch(o, query);
+  });
+  const tintCodes = Array.from(
+    new Set(rows.map((r) => r.lens_tint_code).filter((code): code is string => Boolean(code))),
+  ).sort();
 
   // Keeps the row, the open detail view and the exports on the same numbers
   // after a stage moves — no reload needed.
@@ -230,12 +261,13 @@ export default function BespokeAdmin() {
     return data as Record<string, unknown>;
   };
 
-  const deleteOrder = async (id: string, label: string) => {
-    if (!window.confirm(`Delete order ${label}? This removes the order and its events, scans, photos and invites. This cannot be undone.`)) return;
+  // Confirmation happens in DeleteDialog (the operator types the order number).
+  const deleteOrder = async (id: string) => {
     setBusy(`delete:${id}`);
     setError(null);
     try {
       await call({ action: "delete", id });
+      setDeleteTarget(null);
       setDetail(null);
       setRows((prev) => prev.filter((r) => r.id !== id));
     } catch (err) {
@@ -244,6 +276,56 @@ export default function BespokeAdmin() {
       setBusy(null);
     }
   };
+
+  // Archive hides the order from the working lists; nothing is deleted and
+  // Restore brings it straight back.
+  const setArchived = async (r: Row, archive: boolean) => {
+    setBusy(`archive:${r.id}`);
+    setError(null);
+    try {
+      const data = await call({ action: "archive", id: r.id, archived: archive });
+      applyOrderPatch(r.id, (data.patch as Record<string, unknown>) ?? {});
+      if (archive) setDetail(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Archive failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const rowAction = async (r: Row, a: RowAction) => {
+    if (a === "open") return openDetail(r.id);
+    if (a === "edit_customer") return openDetail(r.id, "customer");
+    if (a === "edit_shipping") return openDetail(r.id, "shipping");
+    if (a === "copy_email") {
+      try {
+        await navigator.clipboard.writeText(r.customer_email);
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    if (a === "brief") {
+      return downloadBrief(password, r.id).catch((err) => setError(err instanceof Error ? err.message : "Download failed"));
+    }
+    if (a === "archive" || a === "restore") return setArchived(r, a === "archive");
+    if (a === "delete") setDeleteTarget(r);
+  };
+
+  const closeDetail = useCallback(() => {
+    setDetail(null);
+    setInitialEdit(null);
+  }, []);
+
+  useEffect(() => {
+    if (!detail || deleteTarget) return;
+    const esc = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key === "Escape" && !(t && /input|textarea|select/i.test(t.tagName))) closeDetail();
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [detail, deleteTarget, closeDetail]);
 
   const load = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -289,7 +371,8 @@ export default function BespokeAdmin() {
     }
   };
 
-  const openDetail = async (id: string) => {
+  const openDetail = async (id: string, edit: string | null = null) => {
+    setInitialEdit(edit);
     setDetailBusy(true);
     setError(null);
     try {
@@ -434,7 +517,7 @@ export default function BespokeAdmin() {
   const pill = (label: string, ok: boolean) => (
     <span
       style={{
-        fontSize: 10,
+        fontSize: 12,
         letterSpacing: "0.12em",
         textTransform: "uppercase",
         padding: "3px 8px",
@@ -456,7 +539,7 @@ export default function BespokeAdmin() {
         </Helmet>
         <form onSubmit={load} style={{ width: "100%", maxWidth: 360, display: "grid", gap: 14 }}>
           <h1 style={{ fontFamily: SERIF, fontSize: 30, margin: 0 }}>Bespoke production</h1>
-          <p style={{ color: T.dim, fontSize: 13, margin: 0 }}>Internal console — admin password required.</p>
+          <p style={{ color: T.dim, fontSize: 15, margin: 0 }}>Internal console — admin password required.</p>
           <input
             type="password"
             value={password}
@@ -464,11 +547,11 @@ export default function BespokeAdmin() {
             placeholder="Admin password"
             style={{ padding: "12px 14px", background: T.panel, border: `1px solid ${T.hair}`, color: T.ink, borderRadius: 2, fontFamily: SANS }}
           />
-          {error && <div style={{ color: "#e2725b", fontSize: 12 }}>{error}</div>}
+          {error && <div style={{ color: "#e2725b", fontSize: 14 }}>{error}</div>}
           <button
             type="submit"
             disabled={loading}
-            style={{ padding: "12px 0", background: T.gold, color: "#1f1b16", border: "none", borderRadius: 2, fontWeight: 600, fontSize: 12, letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer" }}
+            style={{ padding: "12px 0", background: T.gold, color: "#1f1b16", border: "none", borderRadius: 2, fontWeight: 600, fontSize: 14, letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer" }}
           >
             {loading ? "Checking…" : "Enter"}
           </button>
@@ -477,151 +560,128 @@ export default function BespokeAdmin() {
     );
   }
 
+  const emptyText =
+    rows.length === 0
+      ? "No bespoke orders yet."
+      : query
+        ? `Nothing matches “${query}”.`
+        : view === "archived"
+          ? "The archive is empty."
+          : "No orders here.";
+
+  const navLink: React.CSSProperties = {
+    color: A.mute, fontSize: 14, textDecoration: "none", fontFamily: ADMIN_SANS,
+  };
+  const topBtn = (primary = false): React.CSSProperties => ({
+    background: primary ? A.gold : "none",
+    border: primary ? "none" : `1px solid ${A.hair}`,
+    color: primary ? "#1f1b16" : A.dim,
+    padding: "9px 14px",
+    borderRadius: 6,
+    fontSize: 14,
+    fontWeight: primary ? 600 : 500,
+    fontFamily: ADMIN_SANS,
+    cursor: "pointer",
+  });
+
   return (
-    <div style={{ minHeight: "100vh", background: T.bg, color: T.ink, fontFamily: SANS }}>
+    <div style={{ minHeight: "100vh", background: T.bg, color: A.ink, fontFamily: ADMIN_SANS, fontSize: 15 }}>
       <Helmet>
         <title>Bespoke production — Woolet</title>
         <meta name="robots" content="noindex,nofollow" />
       </Helmet>
 
-      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 20px 80px" }}>
-        <header style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
-          <h1 style={{ fontFamily: SERIF, fontSize: 32, margin: 0 }}>Bespoke production</h1>
+      <div style={{ maxWidth: 1320, margin: "0 auto", padding: "24px 20px 80px" }}>
+        <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 18, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 22, flexWrap: "wrap" }}>
+            <h1 style={{ fontFamily: ADMIN_SANS, fontSize: 26, fontWeight: 650, margin: 0 }}>Bespoke orders</h1>
+            <nav aria-label="Admin sections" style={{ display: "flex", gap: 16 }}>
+              {(["orders", "settings"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setAdminTab(t)}
+                  style={{ ...navLink, background: "none", border: "none", padding: 0, cursor: "pointer", color: adminTab === t ? A.gold : A.mute, fontWeight: adminTab === t ? 600 : 500 }}
+                >
+                  {t === "orders" ? "Orders" : "Prices & settings"}
+                </button>
+              ))}
+              <a href={`/${lang}/admin/founders`} style={navLink}>Founder Edition →</a>
+            </nav>
+          </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              onClick={() => void exportShipping("xlsx")}
-              disabled={busy === "xlsx" || rows.length === 0}
-              style={{ background: T.gold, border: "none", color: "#1f1b16", padding: "8px 14px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, cursor: "pointer" }}
-            >
+            <button onClick={() => void exportShipping("xlsx")} disabled={busy === "xlsx" || rows.length === 0} style={topBtn(true)}>
               {busy === "xlsx" ? "Building…" : "Export shipping (XLSX)"}
             </button>
-            <button
-              onClick={() => void exportShipping("csv")}
-              disabled={busy === "csv" || rows.length === 0}
-              style={{ background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "8px 14px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}
-            >
-              Export shipping (CSV)
+            <button onClick={() => void exportShipping("csv")} disabled={busy === "csv" || rows.length === 0} style={topBtn()}>
+              CSV
             </button>
-            <button onClick={() => load()} style={{ background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "8px 14px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}>
-              Refresh
+            <button onClick={() => load()} style={topBtn()}>
+              {loading ? "Loading…" : "Refresh"}
             </button>
           </div>
         </header>
 
-        {error && <div style={{ color: "#e2725b", fontSize: 13, marginBottom: 16 }}>{error}</div>}
+        {error && (
+          <div role="alert" style={{ color: A.red, fontSize: 15, margin: "0 0 16px", padding: "10px 14px", border: `1px solid ${A.redLine}`, borderRadius: 6 }}>
+            {error}
+          </div>
+        )}
 
-        <PricingBlock password={password} />
-        <RenderCacheAdmin password={password} />
-        <StageFilterBar
-          orders={rows as unknown as Record<string, unknown>[]}
-          value={stageFilter}
-          onChange={setStageFilter}
-        />
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "12px 0 18px", color: T.dim, fontSize: 12 }}>
-          Lens colour
-          <select aria-label="Filter by lens colour" value={tintFilter} onChange={(e) => setTintFilter(e.target.value)} style={{ background: T.panel, color: T.ink, border: `1px solid ${T.hair}`, padding: "8px 10px", borderRadius: 2 }}>
-            <option value="all">All colours</option>
-            {Array.from(new Set(rows.map((r) => r.lens_tint_code).filter((code): code is string => Boolean(code)))).sort().map((code) => (
-              <option key={code} value={code}>{code}</option>
-            ))}
-          </select>
-        </label>
-
-        <div style={{ border: `1px solid ${T.hair}`, borderRadius: 3, overflowX: "auto", background: T.panel }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-            <thead>
-              <tr style={{ color: T.mute, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase" }}>
-                {["Date", "Customer", "Country", "Discovery source", "Frame", "Lenses", "Paid", "Stage", "Status", ""].map((h) => (
-                  <th key={h} style={{ textAlign: "left", padding: "12px 14px", borderBottom: `1px solid ${T.hair}`, fontWeight: 500 }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.map((r) => (
-                <tr
-                  key={r.id}
-                  onClick={() => void openDetail(r.id)}
-                  style={{ borderBottom: `1px solid ${T.hair}`, cursor: "pointer" }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(194,160,90,0.05)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                >
-                  <td style={{ padding: "12px 14px", color: T.dim, whiteSpace: "nowrap" }}>{fmtDate(r.created_at)}</td>
-                  <td style={{ padding: "12px 14px" }}>
-                    <div>{r.customer_name || "—"}</div>
-                    {r.case_no && (
-                      <div style={{ color: T.gold, fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", letterSpacing: "0.06em" }}>
-                        {r.case_no}
-                      </div>
-                    )}
-                    <div style={{ color: T.mute, fontSize: 12 }}>{r.customer_email}</div>
-                  </td>
-                  <td style={{ padding: "12px 14px", color: r.shipping_country ? T.dim : T.mute, whiteSpace: "nowrap" }}>
-                    {fmtCountry(r.shipping_country)}
-                  </td>
-                  <td style={{ padding: "12px 14px", color: r.source ? T.dim : T.mute }}>{r.source || "Not provided"}</td>
-                  <td style={{ padding: "12px 14px", color: T.dim }}>{r.frame_name || "—"}</td>
-                  <td style={{ padding: "12px 14px", color: T.dim, minWidth: 180 }}>{lensWithStrength(r as Record<string, any>) || "—"}</td>
-                  <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>{fmtAmount(r.amount_cents, r.currency)}</td>
-                  <td style={{ padding: "12px 14px" }} onClick={(e) => e.stopPropagation()}>
-                    <StageCell
-                      order={r as unknown as Record<string, unknown>}
-                      busy={busy === `stage:${r.id}`}
-                      onNext={() => void quickNext(r)}
-                    />
-                  </td>
-                  <td style={{ padding: "12px 14px" }}>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {(() => {
-                        const gaps = bespokeOrderGaps(r as Record<string, unknown>);
-                        return gaps.length > 0 ? (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                            <span
-                              style={{ alignSelf: "flex-start", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 2, border: "1px solid rgba(193,58,46,0.55)", color: "#e2725b" }}
-                            >
-                              On hold · {gaps.length}
-                            </span>
-                            <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                              {gaps.map((g) => (
-                                <li key={g} style={{ fontSize: 11, lineHeight: 1.45, color: "#e2725b", maxWidth: 240 }}>
-                                  · {g}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ) : null;
-                      })()}
-                      {pill("Measurements", Boolean(r.measurements_submitted_at))}
-                      {pill("Photo", r.has_photo)}
-                      {pill("On-face", r.has_tryon)}
-                      {r.production_blocked && pill("Check fit", true)}
-                    </div>
-                  </td>
-                  <td style={{ padding: "12px 14px", textAlign: "right", whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                    {(r as any).brief_path ? (
-                      <button
-                        onClick={() => downloadBrief(password, r.id).catch((err) => setError(err instanceof Error ? err.message : "Download failed"))}
-                        title={(r as any).brief_filename ?? "Production brief"}
-                        style={{ background: "none", border: `1px solid rgba(194,160,90,0.45)`, color: T.gold, padding: "7px 10px", borderRadius: 2, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}
-                      >
-                        Brief PDF ↓
-                      </button>
-                    ) : null}
-                    <button onClick={() => openDetail(r.id)} style={{ background: "none", border: `1px solid rgba(194,160,90,0.45)`, color: T.gold, padding: "7px 12px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}>
-                      Open
+        {adminTab === "settings" ? (
+          <div style={{ fontSize: 15 }}>
+            <PricingBlock password={password} />
+            <RenderCacheAdmin password={password} />
+            <IntegrationSecretBlock password={password} />
+          </div>
+        ) : (
+          <>
+            <OrderToolbar
+              rows={rows}
+              view={view}
+              onView={setView}
+              stage={stageFilter}
+              onStage={setStageFilter}
+              query={query}
+              onQuery={setQuery}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
+              <span role="status" style={{ color: A.mute, fontSize: 14 }}>
+                {visibleRows.length} {visibleRows.length === 1 ? "order" : "orders"}
+                {(stageFilter !== "all" || tintFilter !== "all" || query) && (
+                  <>
+                    {" · "}
+                    <button
+                      type="button"
+                      onClick={() => { setStageFilter("all"); setTintFilter("all"); setQuery(""); }}
+                      style={{ background: "none", border: "none", color: A.gold, textDecoration: "underline", cursor: "pointer", fontSize: 14, padding: 0, fontFamily: ADMIN_SANS }}
+                    >
+                      Clear filters
                     </button>
-                  </td>
-                </tr>
-              ))}
-              {visibleRows.length === 0 && (
-                <tr><td colSpan={9} style={{ padding: 28, color: T.mute, textAlign: "center" }}>
-                  {rows.length === 0 ? "No bespoke orders yet." : "No orders at this stage."}
-                </td></tr>
+                  </>
+                )}
+              </span>
+              {tintCodes.length > 0 && (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, color: A.mute, fontSize: 14 }}>
+                  Lens colour
+                  <select aria-label="Filter by lens colour" value={tintFilter} onChange={(e) => setTintFilter(e.target.value)} style={{ background: A.panel, color: A.ink, border: `1px solid ${A.hair}`, padding: "7px 10px", borderRadius: 6, fontSize: 14 }}>
+                    <option value="all">All colours</option>
+                    {tintCodes.map((code) => (
+                      <option key={code} value={code}>{code}</option>
+                    ))}
+                  </select>
+                </label>
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <IntegrationSecretBlock password={password} />
+            </div>
+            <OrderTable
+              rows={visibleRows}
+              emptyText={emptyText}
+              busyKey={busy}
+              onOpen={(r) => void openDetail(r.id)}
+              onNext={(r) => void quickNext(r as Row)}
+              onAction={(r, a) => void rowAction(r as Row, a)}
+            />
+          </>
+        )}
       </div>
 
       {undoState && (
@@ -633,33 +693,47 @@ export default function BespokeAdmin() {
         />
       )}
 
+      {deleteTarget && (
+        <DeleteDialog
+          row={deleteTarget}
+          busy={busy === `delete:${deleteTarget.id}`}
+          onCancel={() => setDeleteTarget(null)}
+          onArchive={() => { const t = deleteTarget; setDeleteTarget(null); void setArchived(t, true); }}
+          onConfirm={() => void deleteOrder(deleteTarget.id)}
+        />
+      )}
 
-
+      {/* Order panel: slides in from the right like Shopify / Linear, the list
+          stays visible behind it, Esc or a click outside closes it. */}
       {(detail || detailBusy) && (
         <div
-          onClick={() => !detailBusy && setDetail(null)}
-          style={{ position: "fixed", inset: 0, background: "rgba(5,4,3,0.78)", display: "grid", placeItems: "center", padding: 16, zIndex: 60 }}
+          onClick={() => !detailBusy && closeDetail()}
+          style={{ position: "fixed", inset: 0, background: "rgba(5,4,3,0.55)", zIndex: 60, display: "flex", justifyContent: "flex-end" }}
         >
-          <div
+          <aside
+            role="dialog"
+            aria-label="Order details"
             onClick={(e) => e.stopPropagation()}
-            style={{ background: T.panel, border: `1px solid ${T.hair}`, borderRadius: 3, maxWidth: 860, width: "100%", maxHeight: "90vh", overflowY: "auto", padding: 24 }}
+            style={{ background: A.panel, borderLeft: `1px solid ${A.hair}`, width: "min(980px, 100vw)", height: "100%", overflowY: "auto", boxShadow: "-20px 0 50px rgba(0,0,0,0.45)" }}
           >
             {detailBusy || !detail ? (
-              <div style={{ color: T.dim }}>Loading…</div>
+              <div style={{ color: A.dim, padding: 28, fontSize: 15 }}>Loading order…</div>
             ) : (
               <DetailView
                 detail={detail}
                 password={password}
-                onClose={() => setDetail(null)}
+                initialEdit={initialEdit}
+                onClose={closeDetail}
                 onPdf={() => downloadPdf(detail)}
                 onZip={() => downloadBundle(detail)}
                 onRender={() => renderPreview(detail)}
                 onOrderChange={(patch) => applyOrderPatch(String(detail.order.id), patch)}
-                onDelete={() => void deleteOrder(String(detail.order.id), String(detail.order.case_no ?? detail.order.customer_email ?? ""))}
+                onArchive={(archive) => void setArchived(detail.order as Row, archive)}
+                onDelete={() => setDeleteTarget(detail.order as Row)}
                 busy={busy}
               />
             )}
-          </div>
+          </aside>
         </div>
       )}
     </div>
@@ -715,24 +789,24 @@ function PricingBlock({ password }: { password: string }) {
 
   const changed = (prices ?? []).filter((p) => draft[p.key] !== undefined && Number(draft[p.key]) !== Number(p.amount_usd));
   const offCode = (prices ?? []).filter((p) => CODE_DEFAULTS[p.key] !== undefined && Number(p.amount_usd) !== CODE_DEFAULTS[p.key]);
-  const btn = { background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "8px 12px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase" as const, cursor: "pointer" };
+  const btn = { background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "8px 12px", borderRadius: 2, fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase" as const, cursor: "pointer" };
   const input = { padding: "8px 10px", background: T.bg, border: `1px solid ${T.hair}`, color: T.ink, borderRadius: 2, fontFamily: SANS, fontSize: 14 };
 
   return (
     <section style={{ marginBottom: 32, border: `1px solid ${T.hair}`, borderRadius: 3, background: T.panel, padding: 20, maxWidth: 720 }}>
       <h2 style={{ fontFamily: SERIF, fontSize: 22, margin: "0 0 6px" }}>Pricing</h2>
-      <p style={{ color: T.dim, fontSize: 13, margin: "0 0 14px", lineHeight: 1.6 }}>
+      <p style={{ color: T.dim, fontSize: 15, margin: "0 0 14px", lineHeight: 1.6 }}>
         Prices in USD. A save goes live at once: open configurators update within seconds and every new checkout charges the new price.
       </p>
       {prices === null ? (
-        <p style={{ color: T.mute, fontSize: 13 }}>{msg ?? "Loading…"}</p>
+        <p style={{ color: T.mute, fontSize: 15 }}>{msg ?? "Loading…"}</p>
       ) : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 150px", gap: "8px 12px", alignItems: "center" }}>
             {prices.map((p) => (
               <Fragment key={p.key}>
                 <label htmlFor={`price-${p.key}`} style={{ fontSize: 14 }}>
-                  {p.label} <span style={{ color: T.mute, fontSize: 11 }}>{p.key}</span>
+                  {p.label} <span style={{ color: T.mute, fontSize: 13 }}>{p.key}</span>
                 </label>
                 <input
                   id={`price-${p.key}`}
@@ -741,7 +815,7 @@ function PricingBlock({ password }: { password: string }) {
                   onChange={(e) => setDraft((d) => ({ ...d, [p.key]: e.target.value }))}
                   style={{ ...input, textAlign: "right" }}
                 />
-                <span style={{ color: T.mute, fontSize: 11 }}>changed {fmtDate(p.updated_at)}</span>
+                <span style={{ color: T.mute, fontSize: 13 }}>changed {fmtDate(p.updated_at)}</span>
               </Fragment>
             ))}
           </div>
@@ -750,7 +824,7 @@ function PricingBlock({ password }: { password: string }) {
               type="button"
               disabled={busy || changed.length === 0}
               onClick={() => void call({ action: "save_prices", prices: changed.map((p) => ({ key: p.key, amount_usd: draft[p.key] })) }).then((ok) => ok && setMsg("Saved - live now."))}
-              style={{ background: T.gold, border: "none", color: "#1f1b16", padding: "10px 16px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, cursor: changed.length ? "pointer" : "not-allowed", opacity: changed.length ? 1 : 0.5 }}
+              style={{ background: T.gold, border: "none", color: "#1f1b16", padding: "10px 16px", borderRadius: 2, fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, cursor: changed.length ? "pointer" : "not-allowed", opacity: changed.length ? 1 : 0.5 }}
             >
               {busy ? "Saving…" : changed.length ? `Save ${changed.length} price${changed.length > 1 ? "s" : ""}` : "No changes"}
             </button>
@@ -761,19 +835,19 @@ function PricingBlock({ password }: { password: string }) {
             )}
           </div>
           {offCode.length > 0 && (
-            <p style={{ color: T.gold, fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>
+            <p style={{ color: T.gold, fontSize: 14, marginTop: 12, lineHeight: 1.6 }}>
               Configurator and checkout use the new price. Site copy (FAQ, blog, Google schema, llms.txt) still prints{" "}
               {offCode.map((p) => `${p.label} $${CODE_DEFAULTS[p.key]}`).join(", ")} - update src/content/bespokePrices.ts and publish.
             </p>
           )}
 
           <h3 style={{ fontFamily: SERIF, fontSize: 18, margin: "24px 0 8px" }}>Discount codes</h3>
-          {coupons.length === 0 && <p style={{ color: T.mute, fontSize: 13 }}>No codes.</p>}
+          {coupons.length === 0 && <p style={{ color: T.mute, fontSize: 15 }}>No codes.</p>}
           {coupons.map((c) => (
             <div key={c.code} style={{ display: "flex", gap: 10, alignItems: "center", padding: "6px 0", borderBottom: `1px solid ${T.hair}`, opacity: c.active ? 1 : 0.5 }}>
-              <span style={{ fontFamily: "monospace", fontSize: 13, minWidth: 160 }}>{c.code}</span>
-              <span style={{ fontSize: 13, minWidth: 60 }}>−{c.percent_off}%</span>
-              <span style={{ color: T.mute, fontSize: 12, flex: 1 }}>{c.note ?? ""}</span>
+              <span style={{ fontFamily: "monospace", fontSize: 15, minWidth: 160 }}>{c.code}</span>
+              <span style={{ fontSize: 15, minWidth: 60 }}>−{c.percent_off}%</span>
+              <span style={{ color: T.mute, fontSize: 14, flex: 1 }}>{c.note ?? ""}</span>
               <button type="button" style={btn} disabled={busy} onClick={() => void call({ action: "save_coupon", coupon: { ...c, active: !c.active } })}>
                 {c.active ? "Disable" : "Enable"}
               </button>
@@ -802,7 +876,7 @@ function PricingBlock({ password }: { password: string }) {
           </form>
         </>
       )}
-      {msg && prices !== null && <p style={{ color: T.dim, fontSize: 12, marginTop: 10 }}>{msg}</p>}
+      {msg && prices !== null && <p style={{ color: T.dim, fontSize: 14, marginTop: 10 }}>{msg}</p>}
     </section>
   );
 }
@@ -863,7 +937,7 @@ function IntegrationSecretBlock({ password }: { password: string }) {
   return (
     <section style={{ marginTop: 40, border: `1px solid ${T.hair}`, borderRadius: 3, background: T.panel, padding: 20, maxWidth: 620 }}>
       <h2 style={{ fontFamily: SERIF, fontSize: 22, margin: "0 0 6px" }}>FitLens signing secret</h2>
-      <p style={{ color: T.dim, fontSize: 13, margin: "0 0 14px", lineHeight: 1.6 }}>
+      <p style={{ color: T.dim, fontSize: 15, margin: "0 0 14px", lineHeight: 1.6 }}>
         {status
           ? status.is_set
             ? `Set (${status.source}${status.updated_at ? `, last changed ${fmtDate(status.updated_at)}` : ""}). The value is never shown again.`
@@ -883,7 +957,7 @@ function IntegrationSecretBlock({ password }: { password: string }) {
         <button
           type="button"
           onClick={generate}
-          style={{ background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "10px 14px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}
+          style={{ background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "10px 14px", borderRadius: 2, fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}
         >
           Generate
         </button>
@@ -893,7 +967,7 @@ function IntegrationSecretBlock({ password }: { password: string }) {
           onClick={() => void copyValue()}
           aria-label="Copy FitLens signing secret"
           title="Copy secret"
-          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, background: "none", border: `1px solid ${T.hair}`, color: T.ink, padding: "10px 14px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", cursor: value ? "pointer" : "not-allowed", opacity: value ? 1 : 0.45 }}
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, background: "none", border: `1px solid ${T.hair}`, color: T.ink, padding: "10px 14px", borderRadius: 2, fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", cursor: value ? "pointer" : "not-allowed", opacity: value ? 1 : 0.45 }}
         >
           {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
           {copied ? "Copied" : "Copy"}
@@ -902,12 +976,12 @@ function IntegrationSecretBlock({ password }: { password: string }) {
           type="button"
           disabled={busy || value.trim().length < 16}
           onClick={() => void call("save", value.trim())}
-          style={{ background: T.gold, border: "none", color: "#1f1b16", padding: "10px 16px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, cursor: "pointer" }}
+          style={{ background: T.gold, border: "none", color: "#1f1b16", padding: "10px 16px", borderRadius: 2, fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, cursor: "pointer" }}
         >
           {busy ? "Saving…" : "Save"}
         </button>
       </div>
-      {msg && <p style={{ color: T.dim, fontSize: 12, marginTop: 10 }}>{msg}</p>}
+      {msg && <p style={{ color: T.dim, fontSize: 14, marginTop: 10 }}>{msg}</p>}
     </section>
   );
 }
@@ -929,9 +1003,9 @@ function whatsAppLink(phone: string | null | undefined) {
 function Field({ label, value }: { label: string; value: unknown }) {
 
   return (
-    <div style={{ borderTop: `1px solid ${T.hair}`, padding: "8px 0" }}>
-      <div style={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>{label}</div>
-      <div style={{ fontSize: 14, color: T.ink, wordBreak: "break-word" }}>
+    <div style={{ borderTop: `1px solid ${A.hair}`, padding: "10px 0" }}>
+      <div style={{ fontSize: 15, color: A.mute, marginBottom: 2 }}>{label}</div>
+      <div style={{ fontSize: 15, color: A.ink, wordBreak: "break-word" }}>
         {/* Some callers pass a styled element (the case number), not text. */}
         {value == null || value === "" ? "—" : isValidElement(value) ? value : String(value)}
       </div>
@@ -939,11 +1013,11 @@ function Field({ label, value }: { label: string; value: unknown }) {
   );
 }
 
-function Group({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Group({ id, title, children, action }: { id?: string; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section style={{ marginTop: 22 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "0 0 6px" }}>
-        <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: 0 }}>{title}</h3>
+    <section id={id} style={{ marginTop: 28, scrollMarginTop: 120 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "0 0 8px" }}>
+        <h3 style={{ fontFamily: ADMIN_SANS, fontSize: 18, fontWeight: 600, margin: 0 }}>{title}</h3>
         {action}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "0 20px" }}>{children}</div>
@@ -1020,12 +1094,12 @@ const EDIT_SECTIONS: Record<string, EditField[]> = {
 };
 
 const editBtn: React.CSSProperties = {
-  background: "none", color: T.gold, border: "1px solid rgba(194,160,90,0.45)", padding: "5px 12px",
-  borderRadius: 2, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", cursor: "pointer",
+  background: "none", color: A.gold, border: "1px solid rgba(209,174,102,0.5)", padding: "6px 14px",
+  borderRadius: 6, fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: ADMIN_SANS,
 };
 const inputStyle: React.CSSProperties = {
   width: "100%", padding: "8px 10px", background: T.bg, border: `1px solid ${T.hair}`, color: T.ink,
-  borderRadius: 2, fontFamily: SANS, fontSize: 14, marginTop: 4,
+  borderRadius: 6, fontFamily: ADMIN_SANS, fontSize: 15, marginTop: 4,
 };
 
 function EditForm({
@@ -1073,7 +1147,7 @@ function EditForm({
         const set = (v: string) => setVals((p) => ({ ...p, [f.key]: v }));
         return (
           <label key={f.key} style={{ borderTop: `1px solid ${T.hair}`, padding: "8px 0", display: "block", gridColumn: f.kind === "textarea" ? "1 / -1" : undefined }}>
-            <span style={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>{f.label}</span>
+            <span style={{ fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>{f.label}</span>
             {f.kind === "select" ? (
               <select value={vals[f.key]} onChange={(e) => set(e.target.value)} style={style} name={f.key}>
                 <option value="">-</option>
@@ -1100,7 +1174,7 @@ function EditForm({
           {saving ? "Saving…" : "Save"}
         </button>
         <button onClick={onCancel} disabled={saving} style={{ ...editBtn, color: T.dim, borderColor: T.hair }}>Cancel</button>
-        {err && <span style={{ color: "#e2725b", fontSize: 12 }}>{err}</span>}
+        {err && <span style={{ color: "#e2725b", fontSize: 14 }}>{err}</span>}
       </div>
     </>
   );
@@ -1119,7 +1193,7 @@ function ScansBlock({ scans }: { scans: ScanRow[] }) {
       <p
         style={{
           margin: "0 0 12px",
-          fontSize: 13,
+          fontSize: 15,
           lineHeight: 1.7,
           color: verdict === "disagree" ? "#e2725b" : T.dim,
           fontWeight: verdict === "disagree" ? 600 : 400,
@@ -1134,7 +1208,7 @@ function ScansBlock({ scans }: { scans: ScanRow[] }) {
             style={{
               borderTop: `1px solid ${T.hair}`,
               padding: "10px 0",
-              fontSize: 13,
+              fontSize: 15,
               color: T.dim,
               lineHeight: 1.7,
             }}
@@ -1157,12 +1231,25 @@ function ScansBlock({ scans }: { scans: ScanRow[] }) {
   );
 }
 
+const DETAIL_SECTIONS = [
+  { id: "sec-timeline", label: "Timeline" },
+  { id: "sec-payment", label: "Payment" },
+  { id: "sec-files", label: "Workshop files" },
+  { id: "sec-customer", label: "Customer" },
+  { id: "sec-spec", label: "Specification" },
+  { id: "sec-measure", label: "Measurements" },
+  { id: "sec-shipping", label: "Shipping" },
+  { id: "sec-photos", label: "Photos & consent" },
+];
+
 function DetailView({
-  detail, password, onClose, onPdf, onZip, onRender, onOrderChange, onDelete, busy,
+  detail, password, initialEdit, onClose, onPdf, onZip, onRender, onOrderChange, onArchive, onDelete, busy,
 }: {
   detail: Detail;
   password: string;
+  initialEdit?: string | null;
   onClose: () => void;
+  onArchive: (archive: boolean) => void;
   onPdf: () => void;
   onZip: () => void;
   onRender: () => void;
@@ -1174,42 +1261,96 @@ function DetailView({
   const p = detail.photo as Record<string, any> | null;
   const consentState = !p ? "Not recorded" : p.consent_withdrawn_at ? "Withdrawn" : "Granted";
   const gaps = bespokeOrderGaps(o);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(initialEdit ?? null);
+  const archived = archivedAt(o);
+
+  // Opened from the row menu straight into an edit form: bring it into view.
+  useEffect(() => {
+    if (!initialEdit) return;
+    const id = initialEdit === "shipping" ? "sec-shipping" : "sec-customer";
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+  }, [initialEdit]);
+
+  const headBtn = (tone: "plain" | "danger" = "plain"): React.CSSProperties => ({
+    background: "none",
+    border: `1px solid ${tone === "danger" ? A.redLine : A.hair}`,
+    color: tone === "danger" ? A.red : A.dim,
+    padding: "8px 14px",
+    borderRadius: 6,
+    fontSize: 14,
+    fontFamily: ADMIN_SANS,
+    cursor: "pointer",
+  });
 
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
-        <div>
-          <h2 style={{ fontFamily: SERIF, fontSize: 26, margin: 0 }}>{o.frame_name || "Bespoke order"}</h2>
-          <div style={{ color: T.mute, fontSize: 12, marginTop: 4 }}>{fmtDate(o.created_at)} · {o.environment}</div>
+    <div style={{ fontFamily: ADMIN_SANS }}>
+      {/* Sticky header: who, which order, and every action - always in reach
+          however far down the panel you scroll. */}
+      <div style={{ position: "sticky", top: 0, zIndex: 5, background: A.panel, borderBottom: `1px solid ${A.hair}`, padding: "18px 24px 0" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+              <h2 style={{ fontSize: 22, fontWeight: 650, margin: 0 }}>{o.customer_name || o.customer_email || "Bespoke order"}</h2>
+              {o.case_no && <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", color: A.gold, fontSize: 15 }}>{o.case_no}</span>}
+              {archived && <span style={{ fontSize: 15, color: A.mute, border: `1px solid ${A.hair}`, borderRadius: 4, padding: "1px 8px" }}>Archived</span>}
+            </div>
+            <div style={{ color: A.mute, fontSize: 14, marginTop: 4 }}>
+              {o.frame_name || "Bespoke"} · {fmtDate(o.created_at)} · {crmStageLabel(crmStageOf(o))}
+              {o.environment && o.environment !== "live" ? ` · ${o.environment}` : ""}
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button onClick={() => onArchive(!archived)} disabled={busy !== null} style={headBtn()}>
+              {busy?.startsWith("archive:") ? "Saving…" : archived ? "Restore" : "Archive"}
+            </button>
+            <button onClick={onDelete} disabled={busy !== null} style={headBtn("danger")}>
+              Delete…
+            </button>
+            <button onClick={onClose} aria-label="Close order" style={headBtn()}>Close ✕</button>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            onClick={onDelete}
-            disabled={busy !== null}
-            style={{ background: "none", border: "1px solid rgba(193,58,46,0.55)", color: "#e2725b", padding: "6px 12px", borderRadius: 2, cursor: "pointer" }}
-          >
-            {busy?.startsWith("delete:") ? "Deleting…" : "Delete"}
-          </button>
-          <button onClick={onClose} style={{ background: "none", border: `1px solid ${T.hair}`, color: T.dim, padding: "6px 12px", borderRadius: 2, cursor: "pointer" }}>Close</button>
-        </div>
+        <nav aria-label="Order sections" style={{ display: "flex", gap: 4, overflowX: "auto", marginTop: 14 }}>
+          {DETAIL_SECTIONS.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => document.getElementById(sec.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              style={{ background: "none", border: "none", borderBottom: "2px solid transparent", color: A.dim, fontSize: 14, fontFamily: ADMIN_SANS, padding: "8px 10px", whiteSpace: "nowrap", cursor: "pointer" }}
+            >
+              {sec.label}
+            </button>
+          ))}
+        </nav>
       </div>
 
+      <div style={{ padding: "8px 24px 48px" }}>
+      {gaps.length > 0 && (
+        <section style={{ marginTop: 16, padding: "12px 16px", border: `1px solid ${A.redLine}`, borderRadius: 8, background: "rgba(239,138,115,0.07)" }}>
+          <h3 style={{ fontSize: 16, fontWeight: 600, margin: "0 0 6px", color: A.red }}>
+            On hold · {gaps.length} to fix before shipping
+          </h3>
+          <ul style={{ margin: 0, paddingLeft: 18, color: A.dim, fontSize: 15, lineHeight: 1.6 }}>
+            {gaps.map((g) => <li key={g}>{g}</li>)}
+          </ul>
+        </section>
+      )}
+
       <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-        <button onClick={onRender} disabled={busy !== null} style={{ background: "none", color: T.dim, border: `1px solid ${T.hair}`, padding: "11px 18px", borderRadius: 2, fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", cursor: "pointer" }}>
+        <button onClick={onRender} disabled={busy !== null} style={{ background: "none", color: T.dim, border: `1px solid ${T.hair}`, padding: "11px 18px", borderRadius: 2, fontSize: 13, letterSpacing: "0.18em", textTransform: "uppercase", cursor: "pointer" }}>
           {busy === "render" ? "Rendering…" : detail.files.preview_url ? "Re-render frame image" : "Generate frame image"}
         </button>
 
-        <button onClick={onPdf} disabled={busy !== null} style={{ background: T.gold, color: "#1f1b16", border: "none", padding: "11px 18px", borderRadius: 2, fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 600, cursor: "pointer" }}>
+        <button onClick={onPdf} disabled={busy !== null} style={{ background: T.gold, color: "#1f1b16", border: "none", padding: "11px 18px", borderRadius: 2, fontSize: 13, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 600, cursor: "pointer" }}>
           {busy === "pdf" ? "Building…" : "Workshop PDF"}
         </button>
-        <button onClick={onZip} disabled={busy !== null} style={{ background: "none", color: T.gold, border: `1px solid rgba(194,160,90,0.45)`, padding: "11px 18px", borderRadius: 2, fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", cursor: "pointer" }}>
+        <button onClick={onZip} disabled={busy !== null} style={{ background: "none", color: T.gold, border: `1px solid rgba(194,160,90,0.45)`, padding: "11px 18px", borderRadius: 2, fontSize: 13, letterSpacing: "0.18em", textTransform: "uppercase", cursor: "pointer" }}>
           {busy === "zip" ? "Packing…" : "Download bundle (ZIP)"}
         </button>
       </div>
 
       {/* The timeline comes first: it is the one place that says what is done,
           when, and what is next. */}
+      <div id="sec-timeline" style={{ scrollMarginTop: 120 }} />
       <PipelinePanel
         order={o}
         password={password}
@@ -1218,8 +1359,10 @@ function DetailView({
         onOrderChange={onOrderChange}
       />
 
+      <div id="sec-payment" style={{ scrollMarginTop: 120 }} />
       <BalancePanel order={{ id: String(o.id) }} password={password} onOrderChange={onOrderChange} />
 
+      <div id="sec-files" style={{ scrollMarginTop: 120 }} />
       <WorkshopFilesPanel orderId={String(o.id)} password={password} modelSentAt={(o.model_sent_at as string | null) ?? null} />
 
       <Group title="Case">
@@ -1244,7 +1387,7 @@ function DetailView({
 
       <InterviewBlock order={o} password={password} onOrderChange={onOrderChange} />
 
-      <Group title="Customer" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("customer")}>Edit</button> : null}>
+      <Group id="sec-customer" title="Customer" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("customer")}>Edit</button> : null}>
         {editing === "customer" ? <EditForm section="customer" order={o} password={password} onCancel={() => setEditing(null)} onSaved={(patch) => { onOrderChange(patch); setEditing(null); }} /> : <>
         <Field label="Name" value={o.customer_name} />
         <Field label="Discovery source" value={o.source || "Not provided"} />
@@ -1254,7 +1397,7 @@ function DetailView({
         </>}
       </Group>
 
-      <Group title="Specification" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("specification")}>Edit</button> : null}>
+      <Group id="sec-spec" title="Specification" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("specification")}>Edit</button> : null}>
         {editing === "specification" ? <EditForm section="specification" order={o} password={password} onCancel={() => setEditing(null)} onSaved={(patch) => { onOrderChange(patch); setEditing(null); }} /> : <>
         <Field label="Pattern" value={o.frame_name} />
         <Field label="Front acetate" value={o.front_code} />
@@ -1275,7 +1418,7 @@ function DetailView({
         </>}
       </Group>
 
-      <Group title="Measurements from the form" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("form")}>Edit</button> : null}>
+      <Group id="sec-measure" title="Measurements from the form" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("form")}>Edit</button> : null}>
         {editing === "form" ? <EditForm section="form" order={o} password={password} onCancel={() => setEditing(null)} onSaved={(patch) => { onOrderChange(patch); setEditing(null); }} /> : <>
         <Field label="Face width" value={mm(o.ai_face_width_mm)} />
         <Field label="Temple-to-temple" value={mm(o.ai_temple_to_temple_mm)} />
@@ -1300,7 +1443,7 @@ function DetailView({
             border: "1px solid rgba(226,114,91,0.45)",
             background: "rgba(226,114,91,0.08)",
             color: "#e2725b",
-            fontSize: 13,
+            fontSize: 15,
             lineHeight: 1.6,
           }}
         >
@@ -1325,7 +1468,7 @@ function DetailView({
 
       <ScansBlock scans={(detail.scans ?? (detail.scan ? [detail.scan] : [])) as ScanRow[]} />
 
-      <Group title="Shipping address" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("shipping")}>Edit</button> : null}>
+      <Group id="sec-shipping" title="Shipping address" action={editing === null ? <button type="button" style={editBtn} onClick={() => setEditing("shipping")}>Edit</button> : null}>
         {editing === "shipping" ? <EditForm section="shipping" order={o} password={password} onCancel={() => setEditing(null)} onSaved={(patch) => { onOrderChange(patch); setEditing(null); }} /> : <>
         <Field label="Recipient" value={o.shipping_name} />
         <Field label="Phone" value={o.shipping_phone} />
@@ -1351,22 +1494,11 @@ function DetailView({
         </>}
       </Group>
 
-      {gaps.length > 0 && (
-        <section style={{ marginTop: 22 }}>
-          <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px", color: "#e2725b" }}>
-            On hold · {gaps.length}
-          </h3>
-          <ul style={{ margin: 0, paddingLeft: 18, color: T.dim, fontSize: 13, lineHeight: 1.7 }}>
-            {gaps.map((g) => <li key={g}>{g}</li>)}
-          </ul>
-        </section>
-      )}
-
       <MeasureInviteBlock order={o} password={password} />
 
       <DispatchBlock order={o} password={password} />
 
-      <Group title="Photo & consent">
+      <Group id="sec-photos" title="Photo & consent">
 
         <Field label="Consent" value={consentState} />
         <Field label="Consent given" value={p?.consent_at ? fmtDate(p.consent_at) : "—"} />
@@ -1389,7 +1521,7 @@ function DetailView({
 
       {(detail.files.photo_url || detail.files.vto_url || detail.files.profile_url || detail.files.preview_url || o.ai_preview_url) && (
         <section style={{ marginTop: 22 }}>
-          <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 10px" }}>Images</h3>
+          <h3 style={{ fontFamily: ADMIN_SANS, fontSize: 18, fontWeight: 600, margin: "0 0 10px" }}>Images</h3>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             {[
               { url: (detail.files.preview_url ?? o.ai_preview_url) as string | null, label: "Frame preview", alt: renderAltFromParts({ shape: o.frame_name, front: o.front_code, temple: o.temple_code, finish: o.finish_id, lensType: o.lens_type, lensTint: o.lens_tint_code }) },
@@ -1402,12 +1534,13 @@ function DetailView({
               .map((i) => (
                 <figure key={i.label} style={{ margin: 0, width: 190 }}>
                   <img src={i.url as string} alt={(i as { alt?: string }).alt ?? i.label} style={{ width: "100%", borderRadius: 3, border: `1px solid ${T.hair}`, background: "#efe9df" }} />
-                  <figcaption style={{ fontSize: 11, color: T.mute, marginTop: 6 }}>{i.label}</figcaption>
+                  <figcaption style={{ fontSize: 15, color: A.mute, marginTop: 6 }}>{i.label}</figcaption>
                 </figure>
               ))}
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }
@@ -1422,9 +1555,9 @@ function ShippingLink({ order }: { order: Record<string, any> }) {
   const url = `https://woolet.co/en/bespoke/shipping?ref=${encodeURIComponent(order.case_no)}&t=${order.shipping_token}`;
   return (
     <div style={{ borderTop: `1px solid ${T.hair}`, padding: "8px 0", gridColumn: "1 / -1" }}>
-      <div style={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>Shipping form link</div>
+      <div style={{ fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>Shipping form link</div>
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-        <code style={{ fontSize: 12, color: T.ink, wordBreak: "break-all", flex: "1 1 320px" }}>{url}</code>
+        <code style={{ fontSize: 14, color: T.ink, wordBreak: "break-all", flex: "1 1 320px" }}>{url}</code>
         <button
           type="button"
           onClick={async () => {
@@ -1432,7 +1565,7 @@ function ShippingLink({ order }: { order: Record<string, any> }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
           }}
-          style={{ background: "none", border: `1px solid rgba(194,160,90,0.45)`, color: T.gold, padding: "7px 12px", borderRadius: 2, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}
+          style={{ background: "none", border: `1px solid rgba(194,160,90,0.45)`, color: T.gold, padding: "7px 12px", borderRadius: 2, fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer" }}
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -1545,7 +1678,7 @@ function InterviewBlock({
         <Field label="Ordered frame" value={[order.frame_name, order.front_code, (order.metadata as any)?.temple_length ? `temple ${(order.metadata as any).temple_length}` : null].filter(Boolean).join(" · ")} />
         {g?.notes && <Field label="Lookup notes" value={g.notes} />}
         {g?.search_url && (
-          <div style={{ borderTop: `1px solid ${T.hair}`, padding: "8px 0", fontSize: 13 }}>
+          <div style={{ borderTop: `1px solid ${T.hair}`, padding: "8px 0", fontSize: 15 }}>
             <a href={g.search_url} target="_blank" rel="noreferrer" style={{ color: T.ink }}>Verify on Google ↗</a>
           </div>
         )}
@@ -1563,12 +1696,12 @@ function InterviewBlock({
         </div>
       )}
       {flags.length > 0 && (
-        <ul style={{ margin: "10px 0 0", padding: "10px 12px 10px 28px", border: "1px solid rgba(217,145,32,0.4)", background: "rgba(217,145,32,0.08)", color: "#D99120", fontSize: 13, lineHeight: 1.6 }}>
+        <ul style={{ margin: "10px 0 0", padding: "10px 12px 10px 28px", border: "1px solid rgba(217,145,32,0.4)", background: "rgba(217,145,32,0.08)", color: "#D99120", fontSize: 15, lineHeight: 1.6 }}>
           {flags.map((f) => <li key={f}>{f}</li>)}
         </ul>
       )}
       {answers.length > 0 && (
-        <details style={{ marginTop: 8, fontSize: 13, color: T.dim }}>
+        <details style={{ marginTop: 8, fontSize: 15, color: T.dim }}>
           <summary style={{ cursor: "pointer" }}>All Calendly answers ({answers.length})</summary>
           <dl style={{ margin: "8px 0 0" }}>
             {answers.map((a) => (
@@ -1580,7 +1713,7 @@ function InterviewBlock({
           </dl>
         </details>
       )}
-      {msg && <p style={{ color: msg.ok ? T.dim : "#e2725b", fontSize: 12, marginTop: 8 }}>{msg.text}</p>}
+      {msg && <p style={{ color: msg.ok ? T.dim : "#e2725b", fontSize: 14, marginTop: 8 }}>{msg.text}</p>}
     </>
   );
 }
@@ -1644,7 +1777,7 @@ function BriefBlock({
 
   const btn: React.CSSProperties = {
     background: "none", color: T.gold, border: `1px solid rgba(194,160,90,0.45)`, padding: "9px 14px",
-    borderRadius: 2, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", cursor: "pointer",
+    borderRadius: 2, fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", cursor: "pointer",
   };
 
   return (
@@ -1669,7 +1802,7 @@ function BriefBlock({
             style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%" }}
           />
         </label>
-        {msg && <span style={{ fontSize: 12, color: msg.ok ? T.gold : "#e2725b" }}>{msg.text}</span>}
+        {msg && <span style={{ fontSize: 14, color: msg.ok ? T.gold : "#e2725b" }}>{msg.text}</span>}
       </div>
     </Group>
   );
@@ -1724,7 +1857,7 @@ function MeasureInviteBlock({ order, password }: { order: Record<string, any>; p
   return (
     <section style={{ marginTop: 22 }}>
       <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>Fitting form invitation</h3>
-      <p style={{ color: T.dim, fontSize: 12, margin: "0 0 10px", lineHeight: 1.6 }}>
+      <p style={{ color: T.dim, fontSize: 14, margin: "0 0 10px", lineHeight: 1.6 }}>
         Emails the customer their link to the fitting form: one photo with a card and the numbers from their current glasses. Use it to ask for the fitting again.
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1732,7 +1865,7 @@ function MeasureInviteBlock({ order, password }: { order: Record<string, any>; p
           type="button"
           disabled={busy}
           onClick={() => void call("create", true)}
-          style={{ minHeight: 40, padding: "0 16px", background: "#C2A05A", color: "#0B0A09", border: 0, borderRadius: 2, fontFamily: SANS, fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+          style={{ minHeight: 40, padding: "0 16px", background: "#C2A05A", color: "#0B0A09", border: 0, borderRadius: 2, fontFamily: SANS, fontSize: 15, fontWeight: 700, cursor: "pointer" }}
         >
           Send invitation
         </button>
@@ -1740,7 +1873,7 @@ function MeasureInviteBlock({ order, password }: { order: Record<string, any>; p
           type="button"
           disabled={busy}
           onClick={() => void call("create", false)}
-          style={{ minHeight: 40, padding: "0 16px", background: "transparent", color: T.ink, border: `1px solid ${T.hair}`, borderRadius: 2, fontFamily: SANS, fontSize: 13, cursor: "pointer" }}
+          style={{ minHeight: 40, padding: "0 16px", background: "transparent", color: T.ink, border: `1px solid ${T.hair}`, borderRadius: 2, fontFamily: SANS, fontSize: 15, cursor: "pointer" }}
         >
           Create link only
         </button>
@@ -1748,21 +1881,21 @@ function MeasureInviteBlock({ order, password }: { order: Record<string, any>; p
           type="button"
           disabled={busy}
           onClick={() => void call("revoke")}
-          style={{ minHeight: 40, padding: "0 16px", background: "transparent", color: T.dim, border: `1px solid ${T.hair}`, borderRadius: 2, fontFamily: SANS, fontSize: 13, cursor: "pointer" }}
+          style={{ minHeight: 40, padding: "0 16px", background: "transparent", color: T.dim, border: `1px solid ${T.hair}`, borderRadius: 2, fontFamily: SANS, fontSize: 15, cursor: "pointer" }}
         >
           Cancel old scan links
         </button>
       </div>
-      {msg && <p style={{ color: T.dim, fontSize: 12, marginTop: 10 }}>{msg}</p>}
+      {msg && <p style={{ color: T.dim, fontSize: 14, marginTop: 10 }}>{msg}</p>}
       {link && (
-        <p style={{ marginTop: 8, fontSize: 12, wordBreak: "break-all", color: T.ink }}>
+        <p style={{ marginTop: 8, fontSize: 14, wordBreak: "break-all", color: T.ink }}>
           {link}
           <br />
           <span style={{ color: T.mute }}>Copy it if you want to send it yourself.</span>
         </p>
       )}
       {invites.length > 0 && (
-        <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", color: T.dim, fontSize: 12, lineHeight: 1.8 }}>
+        <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", color: T.dim, fontSize: 14, lineHeight: 1.8 }}>
           {invites.map((i) => (
             <li key={i.id}>
               {state(i)} · {fmtDate(i.created_at)}
@@ -1831,14 +1964,14 @@ function DispatchBlock({ order, password }: { order: Record<string, any>; passwo
     <section style={{ marginTop: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>Dispatch</h3>
-        <span style={{ fontSize: 11, color: saveError ? "#e2725b" : T.mute }}>
+        <span style={{ fontSize: 13, color: saveError ? "#e2725b" : T.mute }}>
           {saveError ? saveError : saving ? "Saving…" : savedAt ? `Saved ${savedAt}` : ""}
         </span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
         {DISPATCH_FIELDS.map((f) => (
           <label key={f.key} style={{ display: "block" }}>
-            <span style={{ display: "block", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute, marginBottom: 5 }}>
+            <span style={{ display: "block", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute, marginBottom: 5 }}>
               {f.label}
             </span>
             <input
@@ -1846,7 +1979,7 @@ function DispatchBlock({ order, password }: { order: Record<string, any>; passwo
               value={(form as Record<string, string>)[f.key]}
               onChange={set(f.key)}
               placeholder={f.placeholder}
-              style={{ width: "100%", minHeight: 44, padding: "10px 12px", background: T.bg, border: `1px solid ${T.hair}`, color: T.ink, borderRadius: 2, fontFamily: SANS, fontSize: 13 }}
+              style={{ width: "100%", minHeight: 44, padding: "10px 12px", background: T.bg, border: `1px solid ${T.hair}`, color: T.ink, borderRadius: 2, fontFamily: SANS, fontSize: 15 }}
             />
           </label>
         ))}

@@ -10,8 +10,8 @@ import { KIND_LABEL, formatBytes, type WorkshopKind } from "../../../supabase/fu
 const T = {
   panel: "#141210",
   ink: "#efe9df",
-  dim: "rgba(239,233,223,0.66)",
-  mute: "rgba(239,233,223,0.40)",
+  dim: "rgba(239,233,223,0.78)",
+  mute: "rgba(239,233,223,0.56)",
   gold: "#c2a05a",
   hair: "rgba(239,233,223,0.10)",
   bad: "#e8a39a",
@@ -66,7 +66,7 @@ const BRIEF_ERRORS: Record<string, string> = {
 
 const btn = (primary: boolean, disabled = false): React.CSSProperties => ({
   fontFamily: SANS,
-  fontSize: 11,
+  fontSize: 13,
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   padding: "9px 13px",
@@ -184,20 +184,20 @@ export function WorkshopFilesPanel({ orderId, password, modelSentAt }: { orderId
     <section id="bespoke-workshop-files" style={{ marginTop: 22, fontFamily: SANS, scrollMarginTop: 16 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>Workshop files</h3>
-        <span style={{ fontSize: 11, color: T.gold }}>
+        <span style={{ fontSize: 13, color: T.gold }}>
           {files.length === 0 ? "Nothing uploaded yet" : `${files.length} file${files.length === 1 ? "" : "s"}`}
         </span>
       </div>
 
       <div style={{ background: T.panel, border: `1px solid ${T.hair}`, borderRadius: 4, padding: "10px 14px" }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>Upload link for Warren</div>
+        <div style={{ fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>Upload link for Warren</div>
         {snap?.link ? (
           <>
-            <code style={{ display: "block", marginTop: 6, fontSize: 12, color: T.ink, wordBreak: "break-all" }}>{snap.link}</code>
-            <div style={{ fontSize: 11, color: T.mute, marginTop: 4 }}>Created {fmtDate(snap.link_created_at)} · no login needed</div>
+            <code style={{ display: "block", marginTop: 6, fontSize: 14, color: T.ink, wordBreak: "break-all" }}>{snap.link}</code>
+            <div style={{ fontSize: 13, color: T.mute, marginTop: 4 }}>Created {fmtDate(snap.link_created_at)} · no login needed</div>
           </>
         ) : (
-          <p style={{ margin: "6px 0 0", fontSize: 13, color: T.dim }}>
+          <p style={{ margin: "6px 0 0", fontSize: 15, color: T.dim }}>
             No link yet. Create one and paste it into the brief or the email to Konstantina.
           </p>
         )}
@@ -234,32 +234,32 @@ export function WorkshopFilesPanel({ orderId, password, modelSentAt }: { orderId
       </div>
 
       <details style={{ marginTop: 10, background: T.panel, border: `1px solid ${T.hair}`, borderRadius: 4, padding: "10px 14px" }}>
-        <summary style={{ cursor: "pointer", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: T.gold }}>
+        <summary style={{ cursor: "pointer", fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: T.gold }}>
           Email Warren: specification + upload link
         </summary>
-        <p style={{ margin: "8px 0 0", fontSize: 12, color: T.dim, lineHeight: 1.5 }}>
+        <p style={{ margin: "8px 0 0", fontSize: 14, color: T.dim, lineHeight: 1.5 }}>
           Order number in the subject, the heading and every file name; the production brief PDF is linked if uploaded;
           the file-format rule (MP4 / JPG / PDF, no iPhone HEIC or MOV) is in a box above the upload button. Creates the
           upload link if there is none yet. Dimensions go in the message - check the frame math first.
         </p>
-        <label style={{ display: "block", marginTop: 10, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>
+        <label style={{ display: "block", marginTop: 10, fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>
           To
           <input
             type="email"
             value={to}
             onChange={(e) => setTo(e.target.value)}
             placeholder="workshop email"
-            style={{ display: "block", width: "100%", marginTop: 4, background: "rgba(239,233,223,0.04)", border: `1px solid ${T.hair}`, color: T.ink, padding: "8px 10px", fontSize: 13, borderRadius: 2, textTransform: "none", letterSpacing: 0 }}
+            style={{ display: "block", width: "100%", marginTop: 4, background: "rgba(239,233,223,0.04)", border: `1px solid ${T.hair}`, color: T.ink, padding: "8px 10px", fontSize: 15, borderRadius: 2, textTransform: "none", letterSpacing: 0 }}
           />
         </label>
-        <label style={{ display: "block", marginTop: 10, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>
+        <label style={{ display: "block", marginTop: 10, fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: T.mute }}>
           Message (optional, goes above the specification)
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={4}
             maxLength={3000}
-            style={{ display: "block", width: "100%", marginTop: 4, background: "rgba(239,233,223,0.04)", border: `1px solid ${T.hair}`, color: T.ink, padding: "8px 10px", fontSize: 13, borderRadius: 2, textTransform: "none", letterSpacing: 0, fontFamily: SANS }}
+            style={{ display: "block", width: "100%", marginTop: 4, background: "rgba(239,233,223,0.04)", border: `1px solid ${T.hair}`, color: T.ink, padding: "8px 10px", fontSize: 15, borderRadius: 2, textTransform: "none", letterSpacing: 0, fontFamily: SANS }}
           />
         </label>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
@@ -297,8 +297,8 @@ export function WorkshopFilesPanel({ orderId, password, modelSentAt }: { orderId
         </div>
         {brief && (
           <div style={{ marginTop: 10, borderTop: `1px solid ${T.hair}`, paddingTop: 10 }}>
-            <div style={{ fontSize: 13, color: T.ink }}>{brief.subject}</div>
-            <pre style={{ margin: "8px 0 0", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: SANS, fontSize: 12, color: T.dim, lineHeight: 1.5 }}>{brief.text}</pre>
+            <div style={{ fontSize: 15, color: T.ink }}>{brief.subject}</div>
+            <pre style={{ margin: "8px 0 0", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: SANS, fontSize: 14, color: T.dim, lineHeight: 1.5 }}>{brief.text}</pre>
           </div>
         )}
       </details>
@@ -318,19 +318,19 @@ export function WorkshopFilesPanel({ orderId, password, modelSentAt }: { orderId
                   </a>
                 )}
                 <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                  <div style={{ fontSize: 13, color: T.ink, wordBreak: "break-all" }}>{f.file_name}</div>
-                  <div style={{ fontSize: 11, color: T.mute, marginTop: 3 }}>
+                  <div style={{ fontSize: 15, color: T.ink, wordBreak: "break-all" }}>{f.file_name}</div>
+                  <div style={{ fontSize: 13, color: T.mute, marginTop: 3 }}>
                     {KIND_LABEL[f.kind] ?? f.kind} · {formatBytes(f.size_bytes)} · {fmtDate(f.created_at)} · {f.uploaded_by}
                   </div>
-                  {f.note && <p style={{ margin: "6px 0 0", fontSize: 12, color: T.dim, lineHeight: 1.5 }}>{f.note}</p>}
+                  {f.note && <p style={{ margin: "6px 0 0", fontSize: 14, color: T.dim, lineHeight: 1.5 }}>{f.note}</p>}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginTop: 8 }}>
                     {f.download_url && (
-                      <a href={f.download_url} style={{ fontSize: 11, color: T.gold, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+                      <a href={f.download_url} style={{ fontSize: 13, color: T.gold, letterSpacing: "0.12em", textTransform: "uppercase" }}>
                         Download
                       </a>
                     )}
                     {viewable && (
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: T.dim, cursor: busy ? "wait" : "pointer" }}>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, color: T.dim, cursor: busy ? "wait" : "pointer" }}>
                         <input
                           type="checkbox"
                           checked={f.show_to_customer}
@@ -350,7 +350,7 @@ export function WorkshopFilesPanel({ orderId, password, modelSentAt }: { orderId
                         if (!window.confirm(`Remove ${f.file_name}? It is deleted from storage and from the customer's page.`)) return;
                         void run({ action: "workshop_file_update", file_id: f.id, remove: true }, "File removed.");
                       }}
-                      style={{ background: "none", border: "none", padding: 0, fontSize: 11, color: T.bad, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer" }}
+                      style={{ background: "none", border: "none", padding: 0, fontSize: 13, color: T.bad, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer" }}
                     >
                       Remove
                     </button>
@@ -362,13 +362,13 @@ export function WorkshopFilesPanel({ orderId, password, modelSentAt }: { orderId
         </ul>
       )}
 
-      <p style={{ margin: "10px 0 0", fontSize: 11, color: T.mute, lineHeight: 1.5 }}>
+      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.mute, lineHeight: 1.5 }}>
         Videos, images and PDF drawings are ticked for the customer by default; CAD and ZIP files stay internal. Ticked
         files go on the customer's 3D model page when you press "Model sent" (or "Corrected model sent"), and the email
         tells them the model is there.
       </p>
       {msg && (
-        <p role="status" style={{ margin: "8px 0 0", fontSize: 12, color: msg.tone === "ok" ? T.gold : T.bad }}>
+        <p role="status" style={{ margin: "8px 0 0", fontSize: 14, color: msg.tone === "ok" ? T.gold : T.bad }}>
           {msg.text}
         </p>
       )}

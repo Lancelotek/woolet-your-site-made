@@ -12,8 +12,8 @@ import { MAX_MODEL_CORRECTIONS, PREVIEW_REMINDER_DAY, PREVIEW_WINDOW_DAYS, type 
 const T = {
   panel: "#141210",
   ink: "#efe9df",
-  dim: "rgba(239,233,223,0.66)",
-  mute: "rgba(239,233,223,0.40)",
+  dim: "rgba(239,233,223,0.78)",
+  mute: "rgba(239,233,223,0.56)",
   gold: "#c2a05a",
   hair: "rgba(239,233,223,0.10)",
   bad: "#e8a39a",
@@ -79,7 +79,7 @@ const MODEL_LABEL: Record<ModelStatus["state"], string> = {
 
 const button = (primary: boolean, disabled: boolean): React.CSSProperties => ({
   fontFamily: SANS,
-  fontSize: 11,
+  fontSize: 13,
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   padding: "10px 14px",
@@ -159,8 +159,8 @@ export function BalancePanel({
 
   const row = (label: string, value: React.ReactNode) => (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "6px 0", borderTop: `1px solid ${T.hair}` }}>
-      <span style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: T.mute }}>{label}</span>
-      <span style={{ fontSize: 13, color: T.ink, textAlign: "right" }}>{value}</span>
+      <span style={{ fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: T.mute }}>{label}</span>
+      <span style={{ fontSize: 15, color: T.ink, textAlign: "right" }}>{value}</span>
     </div>
   );
 
@@ -180,7 +180,7 @@ export function BalancePanel({
       <section id="bespoke-balance" style={{ marginTop: 22, fontFamily: SANS, scrollMarginTop: 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
           <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>Visualization, balance & 3D model</h3>
-          <span style={{ fontSize: 11, color: state === "expired" ? T.bad : T.gold }}>{headline}</span>
+          <span style={{ fontSize: 13, color: state === "expired" ? T.bad : T.gold }}>{headline}</span>
         </div>
         <div style={{ background: T.panel, border: `1px solid ${T.hair}`, borderRadius: 4, padding: "6px 14px 10px" }}>
           {row("Order total", formatUsdCents(p.total_cents))}
@@ -208,11 +208,11 @@ export function BalancePanel({
 
         {openRevisions.length > 0 && (
           <div role="status" style={{ marginTop: 10, border: "1px solid rgba(194,160,90,0.55)", borderRadius: 4, padding: "10px 14px" }}>
-            <div style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: T.gold }}>
+            <div style={{ fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: T.gold }}>
               Correction {m?.correctionsUsed ?? ""} of {MAX_MODEL_CORRECTIONS} requested - send a corrected model, then press "Corrected model sent"
             </div>
             {openRevisions.map((r) => (
-              <p key={r.id} style={{ margin: "8px 0 0", fontSize: 13, color: T.ink, lineHeight: 1.5 }}>
+              <p key={r.id} style={{ margin: "8px 0 0", fontSize: 15, color: T.ink, lineHeight: 1.5 }}>
                 <span style={{ color: T.mute }}>{fmtDate(r.created_at)} · </span>
                 {r.note}
               </p>
@@ -288,13 +288,13 @@ export function BalancePanel({
             </button>
           )}
         </div>
-        <p style={{ margin: "10px 0 0", fontSize: 11, color: T.mute, lineHeight: 1.5 }}>
+        <p style={{ margin: "10px 0 0", fontSize: 13, color: T.mute, lineHeight: 1.5 }}>
           {!paidNow
             ? "Send the visualization (the customer's photo in the frame, with the proposed dimensions) from support@woolet.co first, then press the button. The brief for the workshop stays locked until the balance is paid."
             : "Check the workshop files below (ticked = on the customer's page), then press the button. No files uploaded? Send the video and drawing from support@woolet.co first. \"In production\" unlocks when the customer approves the model or the third correction is answered."}
         </p>
         {msg && (
-          <p role="status" style={{ margin: "8px 0 0", fontSize: 12, color: msg.tone === "ok" ? T.gold : T.bad }}>
+          <p role="status" style={{ margin: "8px 0 0", fontSize: 14, color: msg.tone === "ok" ? T.gold : T.bad }}>
             {msg.text}
           </p>
         )}
@@ -306,7 +306,7 @@ export function BalancePanel({
     <section id="bespoke-balance" style={{ marginTop: 22, fontFamily: SANS, scrollMarginTop: 16 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <h3 style={{ fontFamily: SERIF, fontSize: 20, margin: "0 0 6px" }}>Deposit & balance</h3>
-        <span style={{ fontSize: 11, color: state === "expired" ? T.bad : T.gold }}>{STATE_LABEL[state]}</span>
+        <span style={{ fontSize: 13, color: state === "expired" ? T.bad : T.gold }}>{STATE_LABEL[state]}</span>
       </div>
 
       <div style={{ background: T.panel, border: `1px solid ${T.hair}`, borderRadius: 4, padding: "6px 14px 10px" }}>
@@ -332,11 +332,11 @@ export function BalancePanel({
 
       {openRevisions.length > 0 && (
         <div role="status" style={{ marginTop: 10, border: "1px solid rgba(194,160,90,0.55)", borderRadius: 4, padding: "10px 14px" }}>
-          <div style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: T.gold }}>
+          <div style={{ fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: T.gold }}>
             Correction requested - send a corrected model, then press "Corrected model sent"
           </div>
           {openRevisions.map((r) => (
-            <p key={r.id} style={{ margin: "8px 0 0", fontSize: 13, color: T.ink, lineHeight: 1.5 }}>
+            <p key={r.id} style={{ margin: "8px 0 0", fontSize: 15, color: T.ink, lineHeight: 1.5 }}>
               <span style={{ color: T.mute }}>{fmtDate(r.created_at)} · </span>
               {r.note}
             </p>
@@ -346,13 +346,13 @@ export function BalancePanel({
 
       {snap.revisions.some((r) => r.resolved_at) && (
         <details style={{ marginTop: 8 }}>
-          <summary style={{ fontSize: 11, color: T.mute, cursor: "pointer" }}>
+          <summary style={{ fontSize: 13, color: T.mute, cursor: "pointer" }}>
             Earlier corrections ({snap.revisions.filter((r) => r.resolved_at).length})
           </summary>
           {snap.revisions
             .filter((r) => r.resolved_at)
             .map((r) => (
-              <p key={r.id} style={{ margin: "6px 0 0", fontSize: 12, color: T.dim, lineHeight: 1.5 }}>
+              <p key={r.id} style={{ margin: "6px 0 0", fontSize: 14, color: T.dim, lineHeight: 1.5 }}>
                 {fmtDate(r.created_at)} · {r.note}
               </p>
             ))}
@@ -410,14 +410,14 @@ export function BalancePanel({
         )}
       </div>
 
-      <p style={{ margin: "10px 0 0", fontSize: 11, color: T.mute, lineHeight: 1.5 }}>
+      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.mute, lineHeight: 1.5 }}>
         Check the workshop files below (ticked = on the customer's page), then press the button: the customer gets an
         email with their approval link. No files uploaded? Send the video and drawing from support@woolet.co first.
         "In production" stays locked until the balance is paid.
       </p>
 
       {msg && (
-        <p role="status" style={{ margin: "8px 0 0", fontSize: 12, color: msg.tone === "ok" ? T.gold : T.bad }}>
+        <p role="status" style={{ margin: "8px 0 0", fontSize: 14, color: msg.tone === "ok" ? T.gold : T.bad }}>
           {msg.text}
         </p>
       )}

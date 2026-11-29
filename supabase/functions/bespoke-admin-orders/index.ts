@@ -124,7 +124,10 @@ Deno.serve(async (req) => {
         | "workshop_link"
         | "workshop_files"
         | "workshop_file_update"
-        | "workshop_brief";
+        | "workshop_brief"
+        | "edit"
+        | "archive"
+        | "delete";
       id?: string;
     };
     const provided = body.password ?? req.headers.get("x-admin-password") ?? "";
@@ -496,6 +499,35 @@ Deno.serve(async (req) => {
       }
 
       return json(await filesSnapshot());
+    }
+
+    // ---- Archive / restore. Hides an order from the working lists without
+    // deleting anything. The flag is merged into metadata so no other key is
+    // lost and no schema change is needed.
+    if (act === "archive") {
+      const id = body.id ?? "";
+      if (!UUID_RE.test(id)) return json({ error: "invalid_id" }, 400);
+      const archive = (body as any).archived !== false;
+      const { data: order, error } = await admin
+        .from("bespoke_orders")
+        .select("id, metadata")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!order) return json({ error: "not_found" }, 404);
+      const meta = { ...((order.metadata ?? {}) as Record<string, unknown>) };
+      if (archive) {
+        meta.archived_at = new Date().toISOString();
+        const reason = String((body as any).reason ?? "").trim().slice(0, 200);
+        if (reason) meta.archived_reason = reason;
+        else delete meta.archived_reason;
+      } else {
+        delete meta.archived_at;
+        delete meta.archived_reason;
+      }
+      const { error: upErr } = await admin.from("bespoke_orders").update({ metadata: meta }).eq("id", id);
+      if (upErr) throw upErr;
+      return json({ ok: true, patch: { metadata: meta } });
     }
 
     // ---- Delete an order (test rows, duplicates). Removes dependent rows
