@@ -1,5 +1,11 @@
 # Roadmap
 
+## Bespoke deposit-back offer - 2026-11-29
+- [x] Create live and sandbox $49 coupon and BESPOKE49 promotion code
+- [x] Enable balance-only codes, preserve actual paid amount, and show discount/code in admin using existing metadata (no migration)
+- [x] Add English/German payment-page code hint (German via lang=de; no new routes)
+- [x] Verify Stripe $441 to $392 calculation and expanded code, 35 focused tests, automatic build, desktop/mobile UI; full suite 490/491 (unchanged bespokeVideo CTA audit failure). No completed purchase, function deployment, or publishing.
+
 ## Fit tools and expired-checkout deployment - 2026-11-29
 - [x] Redeploy payments-webhook unchanged and verify current user-initiated expiry logic
 - [x] Replace hidden camera navigation and breadcrumbs in English and German

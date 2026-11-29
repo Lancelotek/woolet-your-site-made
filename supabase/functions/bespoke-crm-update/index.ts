@@ -46,7 +46,7 @@ const PAYMENT_COLUMNS =
 async function paymentSnapshot(admin: any, id: string) {
   const { data: order } = await admin
     .from("bespoke_orders")
-    .select(`id, stripe_session_id, ${PAYMENT_COLUMNS}`)
+    .select(`id, stripe_session_id, metadata, ${PAYMENT_COLUMNS}`)
     .eq("id", id)
     .maybeSingle();
   const { data: revisions } = await admin

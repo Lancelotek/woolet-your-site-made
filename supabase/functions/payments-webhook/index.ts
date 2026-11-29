@@ -9,6 +9,7 @@ import { BALANCE_WINDOW_DAYS, formatUsdCents } from "../_shared/bespoke-balance.
 import { MAX_MODEL_CORRECTIONS, PREVIEW_WINDOW_DAYS } from "../_shared/bespoke-flow.ts";
 import { parseConsentFlag, sendOpenAiEvent } from "../_shared/openai-capi.ts";
 import { parseGaClientReference } from "../_shared/ga-client-reference.ts";
+import { balancePaymentDetails } from "../_shared/bespoke-balance-payment.ts";
 
 
 // `ReturnType<typeof createClient>` instantiates the generic factory's defaults
@@ -1346,7 +1347,7 @@ async function handleBespokeBalanceCompleted(session: any, env: StripeEnv): Prom
   const db = getSupabase();
   const { data: order, error } = await db
     .from("bespoke_orders")
-    .select("id, stripe_session_id, customer_email, customer_name, frame_name, case_no, total_cents, deposit_cents, balance_paid_at, flow_version")
+    .select("id, stripe_session_id, customer_email, customer_name, frame_name, case_no, total_cents, deposit_cents, balance_paid_at, flow_version, metadata")
     .eq("id", orderId)
     .maybeSingle();
   if (error || !order) {
@@ -1356,12 +1357,16 @@ async function handleBespokeBalanceCompleted(session: any, env: StripeEnv): Prom
   const o = order as Record<string, any>;
   if (o.balance_paid_at) return false; // replay
 
-  const paidCents = session.amount_total ?? 0;
+  const payment = await balancePaymentDetails(session, o.metadata ?? {}, (id) =>
+    createStripeClient(env).checkout.sessions.retrieve(id, { expand: ["discounts.promotion_code"] }),
+  );
+  if (!payment) return false;
+  const paidCents = payment.balance_paid_cents;
   const { error: upErr } = await db
     .from("bespoke_orders")
     .update({
       balance_paid_at: new Date().toISOString(),
-      balance_paid_cents: paidCents,
+      ...payment,
       balance_session_id: session.id,
       balance_payment_intent_id: session.payment_intent ?? null,
       balance_expired_at: null,

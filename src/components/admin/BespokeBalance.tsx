@@ -41,6 +41,7 @@ interface Revision {
 }
 
 interface Payment {
+  metadata?: { balance_discount_cents?: number; balance_discount_code?: string } | null;
   payment_plan: string | null;
   amount_cents: number | null;
   total_cents: number | null;
@@ -153,6 +154,8 @@ export function BalancePanel({
   const sent = Boolean(p.model_sent_at);
   const canSendModel = state !== "paid";
   const left = daysLeft(p.balance_due_at);
+  const discountCents = p.metadata?.balance_discount_cents ?? 0;
+  const discountCode = p.metadata?.balance_discount_code;
 
   const row = (label: string, value: React.ReactNode) => (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "6px 0", borderTop: `1px solid ${T.hair}` }}>
@@ -189,6 +192,7 @@ export function BalancePanel({
               ? `${formatUsdCents(p.balance_paid_cents ?? p.balance_cents)} paid ${fmtDate(p.balance_paid_at)}${p.balance_paid_manually ? " (by hand)" : ""}`
               : `${formatUsdCents(p.balance_cents)} due`,
           )}
+          {paidNow && discountCents > 0 && row("Balance discount", `${formatUsdCents(discountCents)}${discountCode ? ` · ${discountCode}` : ""}`)}
           {previewSent && !paidNow &&
             row(
               `Open until (day ${PREVIEW_WINDOW_DAYS})`,
@@ -314,6 +318,7 @@ export function BalancePanel({
             ? `${formatUsdCents(p.balance_paid_cents ?? p.balance_cents)} paid ${fmtDate(p.balance_paid_at)}${p.balance_paid_manually ? " (by hand)" : ""}`
             : `${formatUsdCents(p.balance_cents)} due`,
         )}
+        {p.balance_paid_at && discountCents > 0 && row("Balance discount", `${formatUsdCents(discountCents)}${discountCode ? ` · ${discountCode}` : ""}`)}
         {row("Model sent", sent ? fmtDate(p.model_sent_at) : "Not yet")}
         {sent && !p.balance_paid_at &&
           row(

@@ -275,6 +275,7 @@ Deno.serve(async (req) => {
           },
         ],
         mode: "payment",
+        allow_promotion_codes: true,
         ui_mode: "embedded_page",
         return_url: returnUrl,
         customer_email: String(order.customer_email).slice(0, 200),

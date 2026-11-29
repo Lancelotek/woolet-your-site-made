@@ -6,7 +6,7 @@
 // function `bespoke-balance`; this page only shows its answer.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import SEO from "@/components/SEO";
@@ -64,6 +64,10 @@ const btn =
 
 export default function BespokeModel() {
   const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const codeHint = pathname.startsWith("/de/") || params.get("lang") === "de"
+    ? "Du hast einen Code? Gib ihn auf der Zahlungsseite ein."
+    : "Have a code? Enter it on the payment page.";
   const sid = params.get("sid") ?? "";
   const justPaid = params.get("paid") === "1";
   const balanceSessionId = params.get("session_id") ?? "";
@@ -381,6 +385,7 @@ export default function BespokeModel() {
                       >
                         Accept visualization & pay {formatUsdCents(s.balanceCents)}
                       </button>
+                      <p className="text-sm text-cream-dim">{codeHint}</p>
                       <p className="text-xs text-cream-dim">
                         Bespoke is custom work, so no payment is refundable. The final dimensions are confirmed in
                         your 3D model.
@@ -498,6 +503,7 @@ export default function BespokeModel() {
                   >
                     Approve model & pay {formatUsdCents(s.balanceCents)}
                   </button>
+                  <p className="text-sm text-cream-dim">{codeHint}</p>
                   <p className="text-xs text-cream-dim">
                     Production starts after this payment - a 2-week build, then free worldwide shipping.
                   </p>
