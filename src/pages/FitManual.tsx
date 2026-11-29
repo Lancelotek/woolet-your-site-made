@@ -1,5 +1,5 @@
 import { imageVariant, imageSrcSet } from "@/lib/optimized-image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
 import { FitBreadcrumbs, FitClusterNav } from "@/components/FitToolContent";
@@ -81,6 +81,19 @@ export default function FitManual() {
   const [value, setValue] = useState<string>("");
   const [result, setResult] = useState<{ mm: number; bucket: Bucket } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [result]);
+
+  const showValidationError = (message: string) => {
+    setResult(null);
+    setError(message);
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const placeholder = unit === "cm" ? "e.g. 15.8" : "e.g. 6.2";
   const hint = unit === "cm"
@@ -93,12 +106,12 @@ export default function FitManual() {
     const raw = value.replace(",", ".").trim();
     const num = parseFloat(raw);
     if (!isFinite(num) || num <= 0) {
-      setError("Enter a number.");
+      showValidationError("Enter a number.");
       return;
     }
     const mm = unit === "cm" ? num * 10 : num * 25.4;
     if (mm < 100 || mm > 220) {
-      setError(unit === "cm" ? "Enter a value between 10 and 22 cm." : "Enter a value between 3.9 and 8.7 in.");
+      showValidationError(unit === "cm" ? "Enter a value between 10 and 22 cm." : "Enter a value between 3.9 and 8.7 in.");
       return;
     }
     const bucket = BUCKETS[classify(mm)];
@@ -135,6 +148,12 @@ export default function FitManual() {
       />
       <Navbar />
       <main className="bg-background text-foreground min-h-screen">
+        <style>{`
+          .manual-fit-range-link { transition: background-color 160ms ease, transform 160ms ease; }
+          .manual-fit-range-link:hover { background: hsl(var(--gold) / 0.1); }
+          .manual-fit-range-link:active { background: hsl(var(--gold) / 0.18); transform: translateY(1px); }
+          .manual-fit-range-link:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: 3px; }
+        `}</style>
         <div className="max-w-5xl mx-auto px-5 py-16 sm:py-20">
           <FitBreadcrumbs current="manual" />
           <div className="woolet-eyebrow mb-5">
@@ -256,8 +275,12 @@ export default function FitManual() {
                   </span>
                   <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                     <input
+                      ref={inputRef}
+                      id="face-width"
                       type="text"
                       inputMode="decimal"
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? "face-width-error" : "face-width-hint"}
                       value={value}
                       onChange={(e) => setValue(e.target.value)}
                       placeholder={placeholder}
@@ -285,14 +308,19 @@ export default function FitManual() {
                       {unit}
                     </span>
                   </div>
-                  <span style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.75rem", fontFamily: "Barlow, sans-serif" }}>
+                  {error && (
+                    <span
+                      id="face-width-error"
+                      role="alert"
+                      style={{ color: "hsl(var(--foreground))", fontSize: "0.95rem", lineHeight: 1.5, fontFamily: "Barlow, sans-serif" }}
+                    >
+                      {error}
+                    </span>
+                  )}
+                  <span id="face-width-hint" style={{ color: "rgba(255,255,255,0.65)", fontSize: "0.75rem", fontFamily: "Barlow, sans-serif" }}>
                     {hint}
                   </span>
                 </label>
-
-                {error && (
-                  <div style={{ color: "#e88", fontSize: "0.85rem", fontFamily: "Barlow, sans-serif" }}>{error}</div>
-                )}
 
                 <button
                   type="submit"
@@ -316,6 +344,8 @@ export default function FitManual() {
               {/* Result */}
               {result && (
                 <div
+                  ref={resultRef}
+                  aria-live="polite"
                   style={{
                     border: `1px solid ${GOLD}`,
                     padding: "24px",
@@ -379,12 +409,35 @@ export default function FitManual() {
                   Reference
                 </div>
                 <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0, listStyle: "none", fontSize: "0.82rem" }}>
-                  {FIT_BANDS.map(({ range, size: label }) => (
-                    <li key={range} style={{ display: "flex", justifyContent: "space-between", gap: 16, color: "rgba(255,255,255,0.8)" }}>
-                      <span style={{ color: GOLD }}>{range}</span>
-                      <span style={{ textAlign: "right" }}>{label}</span>
-                    </li>
-                  ))}
+                  {FIT_BANDS.map(({ range, size: label }) => {
+                    const href = range === "155–161 mm"
+                      ? "/en/collection"
+                      : range === "145–154 mm"
+                        ? "/en/bespoke"
+                        : null;
+                    const content = (
+                      <>
+                        <span style={{ color: GOLD }}>{range}</span>
+                        <span style={{ textAlign: "right" }}>{label}{href ? " →" : ""}</span>
+                      </>
+                    );
+                    return (
+                      <li key={range} style={{ color: "rgba(255,255,255,0.8)" }}>
+                        {href ? (
+                          <Link
+                            to={href}
+                            className="manual-fit-range-link"
+                            aria-label={range === "155–161 mm" ? "Shop the 155–161 mm Woolet fit range" : "Explore Bespoke for the 145–154 mm fit range"}
+                            style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "8px", margin: "-8px", color: "inherit", textDecoration: "none", borderRadius: 2 }}
+                          >
+                            {content}
+                          </Link>
+                        ) : (
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>{content}</div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 

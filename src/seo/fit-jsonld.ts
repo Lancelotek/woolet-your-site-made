@@ -1,4 +1,4 @@
-import { FIT_FAQ } from "./fit-faq";
+import { FIT_FAQ, FIT_FAQ_DE, type FitFaqItem } from "./fit-faq";
 
 const SITE_URL = "https://woolet.co";
 
@@ -34,23 +34,36 @@ export const fitSoftwareApplicationJsonLd = {
   publisher: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Woolet", url: SITE_URL },
 };
 
-export const fitFaqJsonLd = {
+const faqPageJsonLd = (items: FitFaqItem[]) => ({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: FIT_FAQ.map((f) => ({
+  mainEntity: items.map((f) => ({
     "@type": "Question",
     name: f.q,
     acceptedAnswer: { "@type": "Answer", text: f.a },
   })),
-};
+});
+
+export const fitFaqJsonLd = faqPageJsonLd(FIT_FAQ);
+export const fitFaqDeJsonLd = faqPageJsonLd(FIT_FAQ_DE);
 
 export const fitBreadcrumbJsonLd = {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
     { "@type": "ListItem", position: 1, name: "Woolet", item: `${SITE_URL}/en` },
-    { "@type": "ListItem", position: 2, name: "Virtual fit", item: `${SITE_URL}/en/fit` },
+    { "@type": "ListItem", position: 2, name: "Find my size", item: `${SITE_URL}/en/fit` },
+  ],
+};
+
+export const fitBreadcrumbDeJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Woolet", item: `${SITE_URL}/de` },
+    { "@type": "ListItem", position: 2, name: "Meine Größe finden", item: `${SITE_URL}/de/fit` },
   ],
 };
 
 export const FIT_JSONLD = [fitSoftwareApplicationJsonLd, fitFaqJsonLd, fitBreadcrumbJsonLd];
+export const FIT_JSONLD_DE = [fitFaqDeJsonLd, fitBreadcrumbDeJsonLd];

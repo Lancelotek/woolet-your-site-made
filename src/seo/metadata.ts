@@ -32,8 +32,8 @@ import { PRODUCT_FAQ_I18N } from "@/i18n/productPageCopy";
 import { getProductReviews } from "@/data/product-reviews";
 import { getSizeBySlug, SIZES } from "@/data/sizes";
 import { REF_PRODUCTS, refProductBySlug } from "@/data/reference-products";
-import { FIT_FAQ, FIT_BANDS } from "./fit-faq";
-import { FIT_JSONLD } from "./fit-jsonld";
+import { FIT_FAQ, FIT_FAQ_DE, FIT_BANDS } from "./fit-faq";
+import { FIT_JSONLD, FIT_JSONLD_DE } from "./fit-jsonld";
 import { getBridgeBySlug } from "@/data/bridges";
 import { BRIDGE_FIT_FAQ, bridgeFitPrerenderHtml, insertBridgeAfterBlogIntro } from "@/content/bridgeFit";
 import { WIDE_BRIDGE_GUIDE_FAQ } from "@/content/wideBridgeGuideFaq";
@@ -1231,8 +1231,11 @@ ${p.lensOptions.length ? `<h2>Lens options</h2><ul>${p.lensOptions.map((l) => `<
 <h2>So funktioniert es</h2>
 <p>FitLens nutzt die Kamera deines Smartphones und eine Kreditkarte (85,6 mm) als Maßstab. Du bekommst deine Gesichtsbreite von Schläfe zu Schläfe, deine Stegbreite und deinen Pupillenabstand in Millimetern. Ohne App, ohne Konto, in etwa 60 Sekunden.</p>
 <h2>Was das Ergebnis bedeutet</h2>
-<p>155-161 mm Gesichtsbreite: <a href="/de/produkte/007">Woolet 007</a> oder <a href="/de/produkte/009">Woolet 009</a> mit 158 mm Front. Andere Maße: <a href="/de/bespoke">Bespoke von 145 bis 160 mm</a>. Mehr dazu: <a href="/de/brille-fuer-breites-gesicht">Brille für breites Gesicht</a>.</p>`,
-      });
+<p>155-161 mm Gesichtsbreite: <a href="/de/produkte/007">Woolet 007</a> oder <a href="/de/produkte/009">Woolet 009</a> mit 158 mm Front. Andere Maße: <a href="/de/bespoke">Bespoke von 145 bis 160 mm</a>. Mehr dazu: <a href="/de/brille-fuer-breites-gesicht">Brille für breites Gesicht</a>.</p>
+<h2>FAQ</h2>
+<dl>${FIT_FAQ_DE.map((f) => `<dt>${escapeHtml(f.q)}</dt><dd>${escapeHtml(f.a)}</dd>`).join("")}</dl>
+<p>Fit-Tools: <a href="/de/fit/quick">Schnell-Quiz</a> · <a href="/de/fit/manual">manuell mit Maßband messen</a> · <a href="/de/bespoke">Maßanfertigung (145–160 mm)</a>.</p>`,
+      }, {}, FIT_JSONLD_DE);
     }
     return base(
       route,
@@ -1261,7 +1264,7 @@ ${p.lensOptions.length ? `<h2>Lens options</h2><ul>${p.lensOptions.map((l) => `<
 <p>The camera frame is processed to extract measurements and is not kept as an identifiable profile. Only the resulting numbers persist, and only if you save or email your result.</p>
 <h2>FAQ</h2>
 <dl>${FIT_FAQ.map((f) => `<dt>${escapeHtml(f.q)}</dt><dd>${escapeHtml(f.a)}</dd>`).join("")}</dl>
-<p>Fit tools: <a href="/en/fit">virtual fit scan</a> · <a href="/en/fit/manual">manual measurement</a> · <a href="/en/fit/bespoke">bespoke fit (145–160 mm)</a>.</p>`,
+<p>Fit tools: <a href="/en/fit/quick">quick fit quiz</a> · <a href="/en/fit/manual">manual measurement</a> · <a href="/en/fit/bespoke">bespoke fit (145–160 mm)</a>.</p>`,
       },
       {},
       FIT_JSONLD,
@@ -1274,10 +1277,10 @@ ${p.lensOptions.length ? `<h2>Lens options</h2><ul>${p.lensOptions.map((l) => `<
         "Measure your face width, bridge and PD with a ruler and a credit card. Manual fallback for the Woolet AI Fit scan.",
       noscriptHtml: `<h1>Manual Measurement — Woolet Fit</h1>
 <p>Measure your face width, bridge width and pupillary distance with a ruler and a standard card, no camera required. Same size recommendation as the camera scan.</p>
-<p>Fit tools: <a href="/en/fit">virtual fit scan</a> · <a href="/en/fit/manual">manual measurement</a> · <a href="/en/fit/bespoke">bespoke fit (145–160 mm)</a>.</p>`,
+<p>Fit tools: <a href="/en/fit/quick">quick fit quiz</a> · <a href="/en/fit/manual">manual measurement</a> · <a href="/en/fit/bespoke">bespoke fit (145–160 mm)</a>.</p>`,
     }, {}, [breadcrumbJsonLd([
       { name: "Woolet", url: `${SITE_URL}/en` },
-      { name: "Virtual fit", url: `${SITE_URL}/en/fit` },
+      { name: "Find my size", url: `${SITE_URL}/en/fit` },
       { name: "Manual measurement", url: `${SITE_URL}/en/fit/manual` },
     ])]);
   }
@@ -1289,10 +1292,10 @@ ${p.lensOptions.length ? `<h2>Lens options</h2><ul>${p.lensOptions.map((l) => `<
         "If your face falls outside the standard Woolet sizes, bespoke covers 145–160 mm with a 16–24 mm bridge. Hand-crafted by a European atelier from your AI scan.",
       noscriptHtml: `<h1>Bespoke Fit — Woolet (145–160 mm)</h1>
 <p>Outside the 155–161 mm signature range? Bespoke builds your frame to the millimetre across 145–160 mm, with a 16–24 mm bridge, from your fit measurement.</p>
-<p>Fit tools: <a href="/en/fit">virtual fit scan</a> · <a href="/en/fit/manual">manual measurement</a> · <a href="/en/fit/bespoke">bespoke fit (145–160 mm)</a>.</p>`,
+<p>Fit tools: <a href="/en/fit/quick">quick fit quiz</a> · <a href="/en/fit/manual">manual measurement</a> · <a href="/en/fit/bespoke">bespoke fit (145–160 mm)</a>.</p>`,
     }, {}, [breadcrumbJsonLd([
       { name: "Woolet", url: `${SITE_URL}/en` },
-      { name: "Virtual fit", url: `${SITE_URL}/en/fit` },
+      { name: "Find my size", url: `${SITE_URL}/en/fit` },
       { name: "Bespoke fit", url: `${SITE_URL}/en/fit/bespoke` },
     ])]);
   }

@@ -60,7 +60,7 @@ const JSON_LD = [
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: "https://woolet.co/en" },
-      { "@type": "ListItem", position: 2, name: "Virtual fit", item: "https://woolet.co/en/fit" },
+      { "@type": "ListItem", position: 2, name: "Find my size", item: "https://woolet.co/en/fit" },
       { "@type": "ListItem", position: 3, name: "Bespoke sizing", item: "https://woolet.co/en/fit/bespoke" },
     ],
   },
@@ -89,7 +89,7 @@ export default function FitBespoke() {
             >
               <Link to="/en" className="text-cream-dim hover:text-gold-light no-underline">Home</Link>
               <span className="opacity-30 mx-2">/</span>
-              <Link to="/en/fit" className="text-cream-dim hover:text-gold-light no-underline">Virtual fit</Link>
+              <Link to="/en/fit" className="text-cream-dim hover:text-gold-light no-underline">Find my size</Link>
               <span className="opacity-30 mx-2">/</span>
               <span className="text-woolet-white">Bespoke sizing</span>
             </nav>

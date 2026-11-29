@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import RelatedGuides from "@/components/RelatedGuides";
 import DeReservationCta from "@/components/de/DeReservationCta";
 import FitToolContent, { FitBreadcrumbs } from "@/components/FitToolContent";
-import { FIT_JSONLD } from "@/seo/fit-jsonld";
+import { FIT_JSONLD, FIT_JSONLD_DE } from "@/seo/fit-jsonld";
 import fitScanTip from "@/assets/fit-scan-tip.png";
 import { isValidLang, type Lang } from "@/lib/i18n";
 import { getAttribution } from "@/lib/attribution";
@@ -453,7 +453,7 @@ function WelcomeStep({
 
   return (
     <div className="flex flex-col gap-8">
-      {lang === "en" && <FitBreadcrumbs current="scan" />}
+      <FitBreadcrumbs current="scan" lang={lang} />
       <div className="woolet-eyebrow">
         <div className="woolet-eyebrow-line" />
         <span className="woolet-eyebrow-text">{tFit(lang, "welcome.eyebrow")}</span>
@@ -4946,7 +4946,7 @@ export default function FitScan() {
         lang={lang}
         path="/fit"
         noindex={lang !== "en" && lang !== "de"}
-        jsonLd={lang === "en" ? FIT_JSONLD : undefined}
+        jsonLd={lang === "de" ? FIT_JSONLD_DE : lang === "en" ? FIT_JSONLD : undefined}
       />
 
       <Navbar />

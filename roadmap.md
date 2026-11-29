@@ -1,5 +1,12 @@
 # Roadmap
 
+## Fit tools and expired-checkout deployment - 2026-11-29
+- [x] Redeploy payments-webhook unchanged and verify current user-initiated expiry logic
+- [x] Replace hidden camera navigation and breadcrumbs in English and German
+- [x] Add manual-fit result/error scrolling, inline validation, and linked fit ranges
+- [x] Replace English and German fit FAQs and matching JSON-LD with tape-measure and quiz guidance
+- [x] Run focused tests, full tests, production build, and browser verification; only the unrelated CTA audit for unchanged bespokeVideo.ts fails
+
 ## Gallery and size-page dead taps - 2026-10-17
 - [x] Make Kickstarter gallery background taps enlarge the current slide without changing arrows or swipe
 - [x] Link size/spec cards and remove button styling from noninteractive facts on English/Korean size pages

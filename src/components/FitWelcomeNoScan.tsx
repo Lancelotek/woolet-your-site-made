@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { localePath } from "@/i18n/routeRegistry";
-import { FitBreadcrumbs } from "@/components/FitToolContent";
+import { FitBreadcrumbs, FitFaqList } from "@/components/FitToolContent";
 import type { Lang } from "@/lib/i18n";
 import { pushGtmEvent } from "@/lib/gtm";
 
@@ -33,7 +33,7 @@ export default function FitWelcomeNoScan({ lang, isMobile }: { lang: Lang; isMob
 
   return (
     <div className="flex flex-col gap-8">
-      {lang === "en" && <FitBreadcrumbs current="scan" />}
+      <FitBreadcrumbs current="scan" lang={lang} />
       <div className="woolet-eyebrow">
         <div className="woolet-eyebrow-line" />
         <span className="woolet-eyebrow-text">{de ? "BRILLENFINDER · ETWA 2 MINUTEN" : "FRAME FINDER · ABOUT 2 MINUTES"}</span>
@@ -172,6 +172,8 @@ export default function FitWelcomeNoScan({ lang, isMobile }: { lang: Lang; isMob
           </Link>
         </p>
       </section>
+
+      <FitFaqList lang={lang} />
     </div>
   );
 }

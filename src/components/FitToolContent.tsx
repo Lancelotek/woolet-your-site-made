@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { FIT_FAQ, FIT_BANDS } from "@/seo/fit-faq";
+import { FIT_FAQ, FIT_FAQ_DE, FIT_BANDS } from "@/seo/fit-faq";
+import type { Lang } from "@/lib/i18n";
 import BridgeFitExplainer from "@/components/BridgeFitExplainer";
 
 /* ─────────────────────────────────────────────
@@ -175,20 +176,27 @@ const crumbLink: React.CSSProperties = {
   textDecoration: "none",
 };
 
-export function FitBreadcrumbs({ current }: { current: "scan" | "manual" | "bespoke" }) {
-  const label = current === "scan" ? "Virtual fit" : current === "manual" ? "Manual measurement" : "Bespoke fit";
+export function FitBreadcrumbs({ current, lang = "en" }: { current: "scan" | "manual" | "bespoke"; lang?: Lang }) {
+  const de = lang === "de";
+  const locale = de ? "de" : "en";
+  const fitLabel = de ? "Meine Größe finden" : "Find my size";
+  const label = current === "scan"
+    ? fitLabel
+    : current === "manual"
+      ? (de ? "Manuell messen" : "Manual measurement")
+      : (de ? "Maßanfertigung" : "Bespoke fit");
   return (
     <nav
       aria-label="Breadcrumb"
       style={{ fontFamily: "Barlow, sans-serif", fontSize: 12, letterSpacing: "0.08em", color: "hsl(var(--muted-foreground))", marginBottom: 20 }}
     >
-      <Link to="/en" style={crumbLink}>Woolet</Link>
+      <Link to={`/${locale}`} style={crumbLink}>Woolet</Link>
       <span aria-hidden="true"> / </span>
       {current === "scan" ? (
-        <span>Virtual fit</span>
+        <span>{fitLabel}</span>
       ) : (
         <>
-          <Link to="/en/fit" style={crumbLink}>Virtual fit</Link>
+          <Link to={`/${locale}/fit`} style={crumbLink}>{fitLabel}</Link>
           <span aria-hidden="true"> / </span>
           <span>{label}</span>
         </>
@@ -197,19 +205,26 @@ export function FitBreadcrumbs({ current }: { current: "scan" | "manual" | "besp
   );
 }
 
-const CLUSTER = [
-  { to: "/en/fit", label: "Virtual fit (camera scan)", note: "60 seconds, phone camera, ±1.5 mm." },
+const CLUSTER_EN = [
+  { to: "/en/fit/quick", label: "Quick fit quiz", note: "5 questions, no camera." },
   { to: "/en/fit/manual", label: "Manual measurement", note: "Tape measure, no camera needed." },
   { to: "/en/fit/bespoke", label: "Bespoke fit", note: "Outside 155–161 mm? 145–160 mm built to measure." },
 ];
 
-export function FitClusterNav({ current }: { current: string }) {
+const CLUSTER_DE = [
+  { to: "/de/fit/quick", label: "Schnell-Quiz", note: "5 Fragen, ohne Kamera." },
+  { to: "/de/fit/manual", label: "Manuell messen", note: "Mit Maßband, ohne Kamera." },
+  { to: "/de/bespoke", label: "Maßanfertigung", note: "Außerhalb von 155–161 mm? 145–160 mm nach Maß." },
+];
+
+export function FitClusterNav({ current, lang = "en" }: { current: string; lang?: Lang }) {
+  const cluster = lang === "de" ? CLUSTER_DE : CLUSTER_EN;
   return (
     <nav
       aria-label="Fit tools"
       style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}
     >
-      {CLUSTER.map((c) => {
+      {cluster.map((c) => {
         const active = c.to === current;
         return (
           <Link
@@ -239,6 +254,29 @@ export function FitClusterNav({ current }: { current: string }) {
         );
       })}
     </nav>
+  );
+}
+
+export function FitFaqList({ lang = "en" }: { lang?: Lang }) {
+  const de = lang === "de";
+  const faqs = de ? FIT_FAQ_DE : FIT_FAQ;
+  return (
+    <Section>
+      <Eyebrow>FAQ</Eyebrow>
+      <SectionTitle>{de ? "Fragen zu den beiden Größenwegen" : "Questions about finding your size"}</SectionTitle>
+      <div style={{ marginTop: 10 }}>
+        {faqs.map((f) => (
+          <div key={f.q} style={{ padding: "20px 0", borderBottom: "1px solid hsl(var(--gold) / 0.12)" }}>
+            <h3 className="text-woolet-white" style={{ fontFamily: "Barlow, sans-serif", fontSize: 15, fontWeight: 500, marginBottom: 8 }}>
+              {f.q}
+            </h3>
+            <p className="text-cream-dim" style={{ fontFamily: "Barlow, sans-serif", fontSize: 14.5, lineHeight: 1.7, maxWidth: "68ch" }}>
+              {f.a}
+            </p>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -431,22 +469,7 @@ export default function FitToolContent() {
       </Section>
 
       {/* FAQ */}
-      <Section>
-        <Eyebrow>FAQ</Eyebrow>
-        <SectionTitle>Questions people ask before scanning</SectionTitle>
-        <div style={{ marginTop: 10 }}>
-          {FIT_FAQ.map((f) => (
-            <div key={f.q} style={{ padding: "20px 0", borderBottom: "1px solid hsl(var(--gold) / 0.12)" }}>
-              <h3 className="text-woolet-white" style={{ fontFamily: "Barlow, sans-serif", fontSize: 15, fontWeight: 500, marginBottom: 8 }}>
-                {f.q}
-              </h3>
-              <p className="text-cream-dim" style={{ fontFamily: "Barlow, sans-serif", fontSize: 14.5, lineHeight: 1.7, maxWidth: "68ch" }}>
-                {f.a}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
+      <FitFaqList />
 
       {/* Cluster + CTA */}
       <Section>
