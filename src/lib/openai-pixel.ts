@@ -5,7 +5,8 @@
 
 import { isEuLikeVisitor } from "@/lib/meta-pixel";
 import { getJourney } from "@/lib/journey";
-import { supabase } from "@/integrations/supabase/client";
+import { onSupabaseLoad } from "@/integrations/supabase/lazy";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Oaiq = (...args: unknown[]) => void;
 const OPPREF_KEY = "wlt_openai_oppref";
@@ -304,7 +305,7 @@ const CHECKOUT_FNS = new Set(["create-checkout", "create-bespoke-checkout"]);
  * visitor (hashed email) BEFORE the request — so lead_created/checkout_started
  * that follow carry user data — and adds oppref/obref/visitor id/consent.
  */
-const patchInvoke = (): void => {
+const patchInvoke = (supabase: SupabaseClient): void => {
   // supabase.functions is a getter returning a new FunctionsClient each time,
   // so patch the prototype to cover every instance.
   const proto = Object.getPrototypeOf(supabase.functions) as {
@@ -375,7 +376,8 @@ export const initOpenAiPixel = (): void => {
     captureOppref();
     applyConsent();
     bridgeLeads();
-    patchInvoke();
+    // Runs when the lazy Supabase chunk loads, before getSupabase() resolves.
+    onSupabaseLoad((c) => patchInvoke(c as unknown as SupabaseClient));
     void oaiqIdentify();
     window.addEventListener("woolet-consent-updated", () => {
       applyConsent();

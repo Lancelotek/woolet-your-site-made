@@ -1,6 +1,6 @@
 import { CSSProperties, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/integrations/supabase/lazy";
 import { buildPurchaseAttribution } from "@/lib/meta-capi";
 import { pushGtmEvent } from "@/lib/gtm";
 import { getLastTouchCheckoutMetadata } from "@/lib/attribution";
@@ -70,7 +70,7 @@ export function ReserveCheckoutButton({
     // Sync attribution is captured at tap time; only the GA id fallback awaits (<=400 ms).
     const base = { ...(metadata ?? {}), ...buildPurchaseAttribution(), ...getLastTouchCheckoutMetadata() };
     return getGaCheckoutMetadataAsync()
-      .then((ga) => supabase.functions.invoke("create-checkout", {
+      .then(async (ga) => (await getSupabase()).functions.invoke("create-checkout", {
         body: {
           priceId,
           customerEmail,

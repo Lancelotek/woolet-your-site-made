@@ -12,6 +12,9 @@ describe("openai-pixel invoke patch", () => {
 
     const { initOpenAiPixel } = await import("@/lib/openai-pixel");
     initOpenAiPixel();
+    // The patch is applied when the lazy Supabase chunk loads.
+    const { getSupabase } = await import("@/integrations/supabase/lazy");
+    await getSupabase();
 
     await supabase.functions.invoke("mailerlite-subscribe", { body: { email: "a@b.co" } });
 
