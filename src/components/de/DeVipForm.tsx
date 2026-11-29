@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/integrations/supabase/lazy";
 import { getAttribution } from "@/lib/attribution";
 import { pushGtmEvent } from "@/lib/gtm";
 import { buildLeadAttribution } from "@/lib/meta-capi";
@@ -38,6 +38,7 @@ export default function DeVipForm({ placement, variant = "section", className }:
       // Paid and email traffic keeps its own UTMs (21.11.2026: the hardcoded de-landing / de-seo
       // values overwrote them, so a Google Ads signup looked like SEO). Defaults only fill gaps.
       const attribution = getAttribution();
+      const supabase = await getSupabase();
       const { data, error: functionError } = await supabase.functions.invoke("mailerlite-subscribe", {
         body: {
           ...attribution, ...leadAttribution, email, source: "DE", country: "Germany", country_code: "DE",

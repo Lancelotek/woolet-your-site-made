@@ -8,7 +8,7 @@
 // events arrive within ~48h. The Pixel side must read `event_id` in GTM and
 // pass it as `eventID` to fbq().
 
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/integrations/supabase/lazy";
 import { isLikelyBot } from "@/lib/bot-detect";
 
 type Json = string | number | boolean | null | { [k: string]: Json } | Json[];
@@ -162,7 +162,7 @@ export const trackMetaEvent = async (
 
   // 2) Server-side via Conversions API. Fire-and-forget — never block UX.
   try {
-    void supabase.functions.invoke("meta-capi", {
+    void getSupabase().then((supabase) => supabase.functions.invoke("meta-capi", {
       body: {
         event_name: eventName,
         event_id: eventId,
@@ -174,7 +174,7 @@ export const trackMetaEvent = async (
         },
         custom_data: opts.custom,
       },
-    });
+    })).catch((err) => console.warn("[meta-capi] dispatch failed", err));
   } catch (err) {
     // Pixel still fired client-side; swallow.
     console.warn("[meta-capi] dispatch failed", err);
