@@ -10,6 +10,7 @@ import {
 } from "../_shared/bespoke-gaps.ts";
 import { compareRepeatability, sortScans } from "../_shared/scan-repeatability.ts";
 import { recommendFit, recommendationRows } from "../_shared/bespoke-recommendation.ts";
+import { isValidShippingPhone } from "../_shared/shipping-phone.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -158,16 +159,25 @@ Deno.serve(async (req) => {
       });
     }
 
+    // The shipping block, phone included, is required on every submit: the
+    // courier (FedEx abroad) will not take a parcel without the recipient's
+    // phone, and a paid order without one cannot ship.
     const ship = body.shipping;
-    if (ship) {
-      const name = clampText(ship.name, 120);
-      const phone = clampText(ship.phone, 40);
-      const line1 = clampText(ship.line1, 200);
-      const city = clampText(ship.city, 120);
-      const postal = clampText(ship.postal_code, 30);
-      const country = (clampText(ship.country, 2) ?? "").toUpperCase();
-      if (!name || !phone || !line1 || !city || !postal || !/^[A-Z]{2}$/.test(country)) {
+    {
+      const name = clampText(ship?.name, 120);
+      const phone = clampText(ship?.phone, 40);
+      const line1 = clampText(ship?.line1, 200);
+      const city = clampText(ship?.city, 120);
+      const postal = clampText(ship?.postal_code, 30);
+      const country = (clampText(ship?.country, 2) ?? "").toUpperCase();
+      if (!ship || !name || !phone || !line1 || !city || !postal || !/^[A-Z]{2}$/.test(country)) {
         return new Response(JSON.stringify({ error: "incomplete_shipping" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (!isValidShippingPhone(phone)) {
+        return new Response(JSON.stringify({ error: "invalid_phone" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -368,6 +378,7 @@ Deno.serve(async (req) => {
             ? "Address confirmed by the customer"
             : "Address not confirmed yet",
           shippingAddress: shippingLine,
+          shippingPhone: (order.shipping_phone as string) ?? "",
           adminUrl: "https://woolet.co/en/admin/bespoke",
         },
       });

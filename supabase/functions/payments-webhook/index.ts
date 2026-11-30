@@ -1347,7 +1347,7 @@ async function handleBespokeBalanceCompleted(session: any, env: StripeEnv): Prom
   const db = getSupabase();
   const { data: order, error } = await db
     .from("bespoke_orders")
-    .select("id, stripe_session_id, customer_email, customer_name, frame_name, case_no, total_cents, deposit_cents, balance_paid_at, flow_version, metadata")
+    .select("id, stripe_session_id, customer_email, customer_name, frame_name, case_no, total_cents, deposit_cents, balance_paid_at, flow_version, metadata, shipping_phone")
     .eq("id", orderId)
     .maybeSingle();
   if (error || !order) {
@@ -1370,6 +1370,11 @@ async function handleBespokeBalanceCompleted(session: any, env: StripeEnv): Prom
       balance_session_id: session.id,
       balance_payment_intent_id: session.payment_intent ?? null,
       balance_expired_at: null,
+      // Fill a missing courier phone from the balance checkout; never
+      // overwrite one the customer already confirmed.
+      ...(!String(o.shipping_phone ?? "").trim() && session?.customer_details?.phone
+        ? { shipping_phone: String(session.customer_details.phone).slice(0, 40) }
+        : {}),
     })
     .eq("id", orderId)
     .is("balance_paid_at", null);

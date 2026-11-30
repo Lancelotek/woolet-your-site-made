@@ -50,6 +50,7 @@ interface Props {
   } | null
   shippingStatus?: string
   shippingAddress?: string
+  shippingPhone?: string
   adminUrl?: string
 }
 
@@ -75,6 +76,7 @@ const Email = ({
   recommendation = null,
   shippingStatus = '',
   shippingAddress = '',
+  shippingPhone = '',
   adminUrl = '',
 }: Props) => (
   <Html lang="en" dir="ltr">
@@ -165,6 +167,8 @@ const Email = ({
               {shippingAddress}
             </>
           ) : null}
+          <br />
+          {shippingPhone ? `Phone: ${shippingPhone}` : 'Phone: MISSING - ask the customer before the courier label'}
         </Text>
 
         {gaps.length ? (
@@ -238,6 +242,7 @@ export const template = {
     },
     shippingStatus: 'Address confirmed by the customer',
     shippingAddress: 'Jane Doe, Truong Dinh 89, 330000, VN',
+    shippingPhone: '+84 90 123 4567',
     adminUrl: 'https://woolet.co/en/admin/bespoke',
   },
 } satisfies TemplateEntry
