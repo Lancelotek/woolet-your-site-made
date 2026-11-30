@@ -42,7 +42,7 @@ const ATTRIBUTION_KEYS = [
 ];
 
 const ORDER_COLUMNS =
-  "id, case_no, stripe_session_id, customer_email, customer_name, environment, frame_id, frame_name, front_code, temple_code, finish_id, lens_type, engraving_text, ai_preview_url, metadata, payment_plan, total_cents, deposit_cents, balance_cents, model_sent_at, balance_due_at, balance_paid_at, balance_expired_at, flow_version, preview_sent_at, model_approved_at";
+  "id, case_no, stripe_session_id, customer_email, customer_name, environment, frame_id, frame_name, front_code, temple_code, finish_id, lens_type, engraving_text, ai_preview_url, metadata, payment_plan, total_cents, deposit_cents, balance_cents, model_sent_at, balance_due_at, balance_paid_at, balance_expired_at, flow_version, preview_sent_at, model_approved_at, shipping_phone";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -279,6 +279,9 @@ Deno.serve(async (req) => {
         ui_mode: "embedded_page",
         return_url: returnUrl,
         customer_email: String(order.customer_email).slice(0, 200),
+        // Orders paid before the deposit checkout asked for a phone have none;
+        // the courier needs it, so the balance payment collects it once.
+        ...(!String(order.shipping_phone ?? "").trim() && { phone_number_collection: { enabled: true } }),
         custom_text: { submit: { message: note } },
         payment_intent_data: { description: name, metadata: meta },
         metadata: meta,

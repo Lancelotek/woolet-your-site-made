@@ -237,6 +237,9 @@ Deno.serve(async (req) => {
       // abandoned Bespoke checkout on checkout.session.expired, so the reminder
       // reaches the buyer the same day (06.11.2026).
       expires_at: Math.floor(Date.now() / 1000) + 2 * 60 * 60,
+      // Required: the courier needs the recipient's phone for international
+      // shipping. payments-webhook saves it to bespoke_orders.shipping_phone.
+      phone_number_collection: { enabled: true },
       ...(body.customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.customerEmail) && { customer_email: body.customerEmail.slice(0, 200) }),
       ...(split.plan === "deposit" && { custom_text: { submit: { message: depositNote } } }),
       payment_intent_data: {

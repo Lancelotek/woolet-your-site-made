@@ -662,6 +662,12 @@ export default function BespokeMeasurements() {
         clarityEvent("bespoke_form_incomplete");
         return;
       }
+      if ((data as any)?.error === "invalid_phone") {
+        setShippingError("Add your phone number with the country code, starting with + (for example +1 555 123 4567).");
+        setSubmitting(false);
+        clarityEvent("bespoke_form_incomplete");
+        return;
+      }
       if ((data as any)?.error === "no_measurements") {
         setError("Please fill in at least one measurement before submitting.");
         setSubmitting(false);
