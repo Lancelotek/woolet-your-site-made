@@ -22,6 +22,14 @@ import a423 from "@/assets/configurator/acetate/a423-1176.jpg.asset.json";
 import p634 from "@/assets/configurator/acetate/p634-0813.jpg.asset.json";
 import p685 from "@/assets/configurator/acetate/p685-1583.jpg.asset.json";
 import a305 from "@/assets/configurator/acetate/a305-2826.jpg.asset.json";
+// Workshop order 2026b (Warren list + names, 20.11.2026; added 02.12.2026).
+import p654_7243 from "@/assets/configurator/acetate/p654-7243.jpg";
+import a497_3008 from "@/assets/configurator/acetate/a497-3008.jpg";
+import p634_0815 from "@/assets/configurator/acetate/p634-0815.jpg";
+import p619_1476 from "@/assets/configurator/acetate/p619-1476.jpg";
+import a132_1957 from "@/assets/configurator/acetate/a132-1957.jpg";
+import p605_0527 from "@/assets/configurator/acetate/p605-0527.jpg";
+import p629_1069 from "@/assets/configurator/acetate/p629-1069.jpg";
 
 import shinyImg from "@/assets/configurator/finishes/shiny.jpg";
 import matteImg from "@/assets/configurator/finishes/matte.jpg";
@@ -73,9 +81,17 @@ export const COLORS: ColorSwatch[] = [
   // Which sheets are in stock (per plate: 6 mm front, 4 mm temple) lives in
   // supabase/functions/_shared/bespoke-acetate-stock.ts - update stock there.
   { id: "p632-0006", code: "P632 0006", name: "Dark tortoise",          hex: "#3a1a05", image: p632.url,      family: "tortoise", thicknessMm: 4 },
-  { id: "p601-0009", code: "P601 0009", name: "Amber tortoise",         hex: "#4a2306", image: p601.url,      family: "tortoise", thicknessMm: 4 },
+  { id: "p601-0009", code: "P601 0009", name: "Amber tortoise",         hex: "#4a2306", image: p601.url,      family: "tortoise", thicknessMm: 4, retired: true }, // discontinued by the workshop (Dec 2026)
   { id: "p554-1365", code: "P554 1365", name: "Bordeaux marble",        hex: "#4b1210", image: p554.url,      family: "tortoise", thicknessMm: 4, retired: true },
   { id: "p610-3013", code: "P610 3013", name: "Honey tortoise",         hex: "#a26b26", image: p610.url,      family: "tortoise", thicknessMm: 4, retired: true },
+  // New sheets from workshop order 2026b. Names are Warren's; the workshop uses codes only.
+  { id: "p605-0527", code: "P605 0527", name: "Classic honey & dark havana",       hex: "#8a5a14", image: p605_0527, family: "tortoise" },
+  { id: "p629-1069", code: "P629 1069", name: "Deep mahogany havana",              hex: "#3a0a0c", image: p629_1069, family: "tortoise" },
+  { id: "p654-7243", code: "P654 7243", name: "Blue & amber mosaic tortoise",      hex: "#433128", image: p654_7243, family: "tortoise" },
+  { id: "p619-1476", code: "P619 1476", name: "Grey smoke & espresso tortoise",    hex: "#6b5a50", image: p619_1476, family: "tortoise" },
+  { id: "p634-0815", code: "P634 0815", name: "Electric blue & burnt amber tortoise", hex: "#2a3a6a", image: p634_0815, family: "colour" },
+  { id: "a497-3008", code: "A497 3008", name: "Smoky horn & gold streak",          hex: "#211c1a", image: a497_3008, family: "black" },
+  { id: "a132-1957", code: "A132 1957", name: "Translucent warm caramel",          hex: "#8a5230", image: a132_1957, family: "translucent", note: "Translucent" },
   { id: "p634-0813", code: "P634 0813", name: "Amber mint chip",        hex: "#b46a12", image: p634.url,      family: "tortoise", thicknessMm: 4 },
   { id: "p649-2301", code: "P649 2301", name: "Ember sparkle",          hex: "#2a1a10", image: p649.url,      family: "tortoise", thicknessMm: 4, retired: true },
   { id: "p685-1583", code: "P685 1583", name: "Emerald rose",           hex: "#2a3a2a", image: p685.url,      family: "colour",   thicknessMm: 4 },

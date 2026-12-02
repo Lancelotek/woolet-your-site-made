@@ -272,14 +272,13 @@ function ColorSwatchGrid({
   onSelect: (id: string) => void;
   /**
    * Front (6 mm plate) or temple (4 mm plate). Sheets the atelier does not hold
-   * for this part stay visible, greyed out with "Out of stock", and cannot be
-   * picked. Stock: supabase/functions/_shared/bespoke-acetate-stock.ts.
+   * for this part are not shown at all (Warren, 02.12.2026: out-of-stock sheets
+   * will not be restocked). Stock: supabase/functions/_shared/bespoke-acetate-stock.ts.
    */
   part: ColorPart;
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [family, setFamily] = useState<ColorFamily | "all">("all");
-  const [oosTapped, setOosTapped] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const chooseFamily = (next: ColorFamily | "all") => {
     setFamily(next);
@@ -287,11 +286,8 @@ function ColorSwatchGrid({
     if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
 
-  // In-stock sheets first, out-of-stock ones after them (same order within each group).
-  const filtered = useMemo(
-    () => [...ACTIVE_COLORS.filter((c) => isColorInStock(c, part)), ...ACTIVE_COLORS.filter((c) => !isColorInStock(c, part))],
-    [part]
-  );
+  // Only sheets the atelier holds for this part.
+  const filtered = useMemo(() => ACTIVE_COLORS.filter((c) => isColorInStock(c, part)), [part]);
   const families = useMemo(
     () =>
       FAMILY_ORDER.filter((f) => filtered.some((c) => c.family === f)),
@@ -349,43 +345,6 @@ function ColorSwatchGrid({
 
       <div ref={listRef} className="cfg-swatchstrip grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {list.map((c) => {
-          const inStock = isColorInStock(c, part);
-          if (!inStock) {
-            // Clarity 20.11.2026: a tap on a greyed-out acetate did nothing (dead click).
-            // The tap now answers with a short note in the tile.
-            return (
-              <div
-                key={c.id}
-                role="img"
-                aria-label={`${c.name} - out of stock`}
-                aria-disabled="true"
-                title={`${c.name} - out of stock`}
-                onClick={() => setOosTapped(c.id)}
-                className="relative overflow-hidden text-left border border-cream/10 cursor-not-allowed select-none"
-                style={{ borderRadius: 2 }}
-              >
-                <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 3" }}>
-                  <img
-                    src={c.image}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 w-full h-full object-cover pointer-events-none grayscale opacity-35"
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="px-2 py-1 bg-[#0c0c0c]/80 text-cream text-[12px] uppercase tracking-[0.16em]" style={{ borderRadius: 2 }}>
-                      Out of stock
-                    </span>
-                  </span>
-                </div>
-                <div className="px-3 py-2.5 bg-[#0c0c0c]/60">
-                  <div className="text-cream-dim text-[12px] truncate line-through decoration-cream/30">{c.name}</div>
-                  <div className={`text-[12px] italic truncate ${oosTapped === c.id ? "text-gold-light" : "text-cream-dim"}`} role={oosTapped === c.id ? "status" : undefined}>
-                    {oosTapped === c.id ? "Sold out - pick another colour" : "Out of stock"}
-                  </div>
-                </div>
-              </div>
-            );
-          }
           const active = selected === c.id;
           return (
             <button
