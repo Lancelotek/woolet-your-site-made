@@ -1062,7 +1062,7 @@ export function StepColor({ config, update, defaults = {} }: StepProps & { defau
       </header>
 
       <div id="cfg-group-front">
-        <div className={`${labelClass} flex items-center gap-3`}><PartIcon part="front" />Front acetate</div>
+        <div className={`${labelClass} flex items-center gap-3`}><PartIcon part="front" /><span>Front acetate <span className="text-cream-dim/70 font-normal normal-case tracking-normal">- 6 mm sheets only</span></span></div>
         <div className="mt-3"><ColorSwatchGrid selected={config.frontColorId} onSelect={(id) => update("frontColorId", id)} part="front" /></div>
         {front && (
           <div className="text-cream text-xs mt-2">{front.name}{defaults.front && DEFAULT_TAG}</div>
