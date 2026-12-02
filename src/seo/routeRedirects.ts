@@ -67,6 +67,9 @@ const EXPLICIT: Record<string, string> = {
   "/en/how-to-measure-face-width": "/en/blog/how-to-measure-face-width-for-glasses",
   "/en/blog/glasses-for-wide-faces": "/en/blog/glasses-for-wide-faces-guide",
   "/en/pages/bespoke": "/en/bespoke",
+  // Bare /bespoke (printed on graphics, used in the 02.12.2026 new-acetates email) -> configurator.
+  "/bespoke": "/en/bespoke/configurator",
+  "/bespoke/configurator": "/en/bespoke/configurator",
 
   // EN blog slug renames
   "/en/blog/what-is-italian-acetate": "/en/blog/what-is-italian-acetate-premium-eyewear",
