@@ -41,7 +41,8 @@ describe("acetate stock", () => {
   });
 
   it("drops out-of-stock sheets from restored sessions and links", () => {
-    expect(resolveColorForPart("p601-0009", "front")).toBeNull();
+    // Amber tortoise is retired (discontinued), so it maps to the house black.
+    expect(resolveColorForPart("p601-0009", "front")).toBe("a305-2826");
     expect(resolveColorForPart("a078-5208", "front")).toBeNull();
     expect(resolveColorForPart("a078-5208", "temple")).toBe("a078-5208");
     // Retired sheets still map to the house black.
@@ -70,6 +71,27 @@ describe("acetate stock", () => {
     const page = readFileSync("src/pages/bespoke/Checkout.tsx", "utf8");
     expect(page).toContain("frontColorId: config.frontColorId");
     expect(page).toContain("templeColorId: config.templeColorId");
+  });
+
+  it("adds the 2026b sheets with Warren's names and drops discontinued ones (02.12.2026)", () => {
+    const active = new Map(ACTIVE_COLORS.map((c) => [c.code, c]));
+    for (const code of ["P605 0527", "P629 1069", "P654 7243", "P619 1476", "P634 0815", "A497 3008", "A132 1957"]) {
+      const c = active.get(code);
+      expect(c, code).toBeDefined();
+      expect(c!.image, code).toBeTruthy();
+      expect(isAcetateInStock(code, "front"), code).toBe(true);
+    }
+    expect(active.get("P605 0527")!.name).toBe("Classic honey & dark havana");
+    expect(isAcetateInStock("P629 1069", "temple")).toBe(false); // 6 mm only
+    expect(isAcetateInStock("P654 7243", "temple")).toBe(false); // 6 mm only
+    expect(active.has("P601 0009")).toBe(false);
+    // Every active sheet is in stock for at least one part: nothing dead in the pickers.
+    for (const c of ACTIVE_COLORS) expect(isAcetateInStock(c.code, "front") || isAcetateInStock(c.code, "temple"), c.code).toBe(true);
+  });
+
+  it("the swatch grid hides sheets that are out of stock for the part", () => {
+    const steps = readFileSync("src/pages/bespoke/steps.tsx", "utf8");
+    expect(steps).not.toContain("Out of stock");
   });
 
   it("active catalogue still has something to show", () => {
