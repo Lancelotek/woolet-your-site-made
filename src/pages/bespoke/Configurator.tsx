@@ -212,6 +212,9 @@ const ConfiguratorPage = () => {
   const [aiPreviewUrl, setAiPreviewUrl] = useState<string | null>(resolvePreview);
   const [rendering, setRendering] = useState(false);
   const [renderNote, setRenderNote] = useState<string | null>(null);
+  // When no exact render can be shown (render limit, failed render), the closest
+  // pre-generated picture: the buyer's own front and temple colours in matte.
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const sessionRef = useMemo(() => (typeof window === "undefined" ? "" : getSessionRef()), []);
   const budget = useRenderBudget(sessionRef);
   const budgetRef = useRef(budget);
@@ -232,8 +235,28 @@ const ConfiguratorPage = () => {
 
   useEffect(() => {
     setRenderNote(null);
+    setFallbackUrl(null);
     setRendering(false);
     if (!config.frameId || !config.frontColorId) { setAiPreviewUrl(null); return; }
+    // No exact picture for this selection: show the closest one and say plainly
+    // what in it differs from the buyer's choice (Marek, 02.12.2026: beige
+    // temples picked, black temples shown).
+    const showClosest = (reason: string) => {
+      const pair = config.templeColorId ? comboRenders[config.frontColorId!]?.[config.templeColorId] : undefined;
+      const templeShown = Boolean(pair) || !config.templeColorId || config.templeColorId === PREVIEW_TEMPLE_ID;
+      const finishShown = !config.finishId || config.finishId === PREVIEW_FINISH_ID;
+      if (pair) setFallbackUrl(pair.public_url);
+      const temple = COLORS.find((c) => c.id === PREVIEW_TEMPLE_ID)?.name ?? "black";
+      const differs = [
+        templeShown ? null : `${temple.toLowerCase()} temples`,
+        finishShown ? null : "a matte finish",
+      ].filter(Boolean);
+      setRenderNote(
+        differs.length
+          ? `${reason} The picture shows ${differs.join(" and ")}; your build is listed below.`
+          : `${reason} Your colours are listed below the picture.`,
+      );
+    };
     const local = resolvePreview();
     setAiPreviewUrl(local);
     if (local) return;
@@ -267,7 +290,7 @@ const ConfiguratorPage = () => {
       if (baseHit) { rememberRender(baseKey, baseHit.imageUrl); setAiPreviewUrl(baseHit.imageUrl); trackBespokeFunnel("bespoke_preview_shown", { status: "cached" }); return; }
       // Not rendered yet: generate it now - no button, no extra step.
       if (budgetRef.current.remaining <= 0) {
-        setRenderNote("Render limit for this visit reached - your colours are listed below the picture.");
+        showClosest("Render limit for this visit reached.");
         return;
       }
       const body = renderRequestBody(renderConfig, false);
@@ -288,7 +311,7 @@ const ConfiguratorPage = () => {
         budgetRef.current.refund();
         trackBespokeFunnel("bespoke_preview_shown", { status: "failed" });
         pushCfg("cfg_render_failed", { reason: String((e as Error)?.message ?? "unknown").slice(0, 80) });
-        if (currentKey.current === key) setRenderNote("The render did not load this time - your colours are listed below the picture.");
+        if (currentKey.current === key) showClosest("The render did not load this time.");
       } finally {
         if (currentKey.current === key) setRendering(false);
       }
@@ -468,7 +491,7 @@ const ConfiguratorPage = () => {
   // be in has to answer the tap: a picture opens larger, an empty stage sends the
   // buyer to the choice that fills it.
   const example = patternRenders[frame?.id ?? "aviator"] ?? frontRenders[frame?.id ?? "aviator"]?.[PREVIEW_TEMPLE_ID];
-  const stageSrc = aiPreviewUrl ?? frontOnlyUrl ?? example?.public_url ?? frame?.url ?? null;
+  const stageSrc = aiPreviewUrl ?? fallbackUrl ?? frontOnlyUrl ?? example?.public_url ?? frame?.url ?? null;
   const showsExample = !aiPreviewUrl && !frontOnlyUrl && Boolean(example);
   const renderAlt = renderAltForConfig(config, Boolean(getLatestPreviewUrl(lensKey)) && lensKey !== baseKey);
   const stageAlt = aiPreviewUrl
