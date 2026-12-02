@@ -9,6 +9,7 @@ import {
   isAviatorShape,
 } from "../_shared/aviator-references.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
+import { describeAcetate } from "../_shared/bespoke-acetate-appearance.ts";
 import { FRONT_POSE_REFERENCE_URL, compositionReferenceFor, compositionRulesForView, shapeConstraint, viewKey, type RenderView } from "../_shared/bespoke-composition.ts";
 import {
   RENDER_BUCKET, PROMPT_VERSION, buildKeyV2, buildAlt, buildStoragePath,
@@ -283,8 +284,8 @@ Deno.serve(async (req) => {
           ]
         : []),
       `Render it as an editorial product photograph of one real pair of premium bespoke eyeglasses,`,
-      `frame front cut from Italian Mazzucchelli acetate in "${frontColor}",`,
-      `temples in acetate "${templeColor}".`,
+      `frame front cut from Italian Mazzucchelli acetate in ${describeAcetate(frontColor, frontCode)},`,
+      `temples in acetate ${describeAcetate(templeColor, templeCode)}.`,
       finishInstruction(finish),
       `The finish must be unmistakable at a glance and applied consistently to the front, the temples and the edges.`,
       `Front width about ${widthMm} mm with a bridge of about ${bridgeMm} mm, so the pair reads wide and generously proportioned.`,
