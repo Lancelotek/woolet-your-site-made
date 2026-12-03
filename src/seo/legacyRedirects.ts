@@ -61,6 +61,27 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/products/wooden-iphone-apple-watch-combo-dock": "/en",
   "/terms/privacy-policy": "/en/privacy-policy",
   "/en/blog/how-to-measure-face-width": "/en/blog/how-to-measure-face-width-for-glasses",
+
+  // Shopify-era eyewear URLs still getting visits (GA4, 27.11-03.12.2026).
+  // Before: /products/* -> /en (home), /pages/* -> Gone, /policies/* -> 404.
+  "/products/woolet-007-round-panto-black": "/en/products/007",
+  "/products/woolet-007-round-panto-black-blue-light": "/en/products/007",
+  "/products/woolet-007-round-panto-havana-readers": "/en/products/007",
+  "/products/woolet-007-round-panto-silver-clear-blue-light": "/en/products/007",
+  "/products/woolet-009-soft-square-black": "/en/products/009",
+  "/products/woolet-009-soft-square-black-blue-light": "/en/products/009",
+  "/products/woolet-009-soft-square-havana": "/en/products/009",
+  "/products/woolet-009-soft-square-havana-readers": "/en/products/009",
+  "/products/woolet-009-soft-square-silver-clear": "/en/products/009",
+  "/products/woolet-009-soft-square-silver-clear-blue-light": "/en/products/009",
+  "/products/woolet-009-square-sunglasses": "/en/products/009",
+  "/products/woolet-bespoke-custom-fit-eyewear": "/en/bespoke",
+  "/pages/contact": "/en/about",
+  "/pages/how-it-fits": "/en/fit",
+  "/policies/privacy-policy": "/en/privacy-policy",
+  "/policies/refund-policy": "/en/return-policy",
+  // Malformed inbound link (image sitemap/Pinterest style suffix).
+  "/en/collections/sunglasses-for-big-headsimage_group": "/en/collections/sunglasses-for-big-heads",
 };
 
 /** Every static redirect (legacy + router data map) — one stub per entry. */
@@ -74,6 +95,12 @@ const LEGACY_PREFIX_RULES: { prefix: string; to: string }[] = [
 ];
 const LEGACY_REGEX_RULES: { re: RegExp; to: string }[] = [
   { re: /^\/woolet-[^/]*-p\d+$/, to: "/en" }, // old shop product pages
+  // Any other Shopify-era eyewear product variant -> its model page.
+  { re: /^\/products\/woolet-007-/, to: "/en/products/007" },
+  { re: /^\/products\/woolet-009-/, to: "/en/products/009" },
+  { re: /^\/products\/woolet-bespoke/, to: "/en/bespoke" },
+  { re: /^\/policies\/privacy/, to: "/en/privacy-policy" },
+  { re: /^\/policies\/(refund|return)/, to: "/en/return-policy" },
 ];
 
 function normalize(path: string): string {
