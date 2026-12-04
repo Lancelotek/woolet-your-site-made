@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { founderSignupPath, founderBarLabel, founderCtaActive, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
+import { bespokeBarLabel, bespokeCtaActive, bespokePath, founderSignupPath, founderBarLabel, founderCtaActive, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
 import { pushGtmEvent } from "@/lib/gtm";
 import { KS_FUNDED, ksFundedLabel } from "@/components/KickstarterFundedBadge";
 
@@ -60,6 +60,21 @@ export default function KickstarterLiveBar() {
         style={barStyle}
       >
         {founderBarLabel(lang)} →
+      </Link>
+    );
+  }
+
+  // After the campaign, once the $1 reservation is closed: the bar sells Bespoke (deposit).
+  if (bespokeCtaActive()) {
+    return (
+      <Link
+        to={bespokePath(lang)}
+        data-ks-live-bar=""
+        onClick={() => pushGtmEvent("bespoke_cta_click", { slot: "live_bar", path: pathname })}
+        className="block w-full text-center no-underline uppercase"
+        style={barStyle}
+      >
+        {bespokeBarLabel(lang)} →
       </Link>
     );
   }

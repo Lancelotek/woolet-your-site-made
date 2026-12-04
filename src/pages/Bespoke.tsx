@@ -22,6 +22,7 @@ import { BESPOKE_FACTS, BESPOKE_FAQS, BESPOKE_GUIDE, BESPOKE_META_DESCRIPTION, b
 import { MAX_MODEL_CORRECTIONS, PREVIEW_WINDOW_DAYS } from "@/lib/bespoke-flow";
 import { trackMetaEventOnce } from "@/lib/meta-capi";
 import { depositPrice, usePriceTable } from "@/lib/bespoke-pricing";
+import { isBespoke49Active } from "@/config/kickstarter";
 import { isTestMode } from "@/lib/stripe";
 
 type AtelierAlts = [string, string, string, string, string, string, string, string, string];
@@ -360,6 +361,13 @@ const BespokePage = () => {
                 {depositUsd > 0 && (
                   <p className="basis-full text-cream-dim text-sm leading-relaxed m-0">
                     {de ? D.deposit(depositUsd) : <>Start with a <strong className="text-cream font-medium">${depositUsd} deposit</strong>. You pay the rest when you accept your visualization: your photo wearing the frame, with the proposed dimensions.</>}
+                  </p>
+                )}
+                {depositUsd > 0 && isBespoke49Active() && (
+                  <p className="basis-full m-0 text-sm leading-relaxed text-gold-light" style={{ borderLeft: "2px solid hsl(var(--gold))", paddingLeft: 12 }}>
+                    {de
+                      ? <>Bis 31. Dezember: Code <strong className="font-semibold">BESPOKE49</strong> zieht 49 $ von der Restzahlung ab - deine Anzahlung kommt zurück.</>
+                      : <>Until December 31: code <strong className="font-semibold">BESPOKE49</strong> takes $49 off your final payment - your deposit comes back.</>}
                   </p>
                 )}
               </div>

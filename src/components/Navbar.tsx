@@ -7,7 +7,7 @@ import { pushGtmEvent } from "@/lib/gtm";
 import { Menu, X, User } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import DeReservationCta from "@/components/de/DeReservationCta";
-import { FOUNDER_SIGNUP_PATH, founderCtaActive, founderCtaShort, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
+import { FOUNDER_SIGNUP_PATH, bespokeCtaActive, bespokeCtaShort, bespokePath, founderCtaActive, founderCtaShort, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
 import { ksLiveCta } from "@/components/KickstarterLiveBar";
 const ResumeBuildBar = lazy(() => import("@/components/bespoke/ResumeBuildBar"));
 
@@ -69,7 +69,12 @@ const Navbar = () => {
       : `Woolet — site in ${langNames[targetLang]}`;
 
   const ksLive = isKickstarterLive();
-  const founderCta = founderCtaActive();
+  // After the campaign the same button sells Bespoke (deposit) instead of the Founder Edition.
+  const bespokeCta = !founderCtaActive() && bespokeCtaActive();
+  const founderCta = founderCtaActive() || bespokeCta;
+  const mainCtaPath = bespokeCta ? bespokePath(lang) : FOUNDER_SIGNUP_PATH;
+  const mainCtaLabel = bespokeCta ? bespokeCtaShort(lang) : founderCtaShort(lang);
+  const mainCtaEvent = bespokeCta ? "bespoke_cta_click" : "founder_cta_click";
   const ksHref = kickstarterLiveHref("nav", "navbar");
 
   return (
@@ -191,12 +196,12 @@ const Navbar = () => {
             <DeReservationCta source="header" variant="compact" />
           ) : founderCta ? (
             <Link
-              to={FOUNDER_SIGNUP_PATH}
+              to={mainCtaPath}
               className="no-underline uppercase tracking-[0.2em] bg-gold hover:bg-gold-light transition-colors"
               style={{ fontSize: "0.72rem", padding: "7px 14px", borderRadius: 2, color: "#080807", fontWeight: 600 }}
-              onClick={() => pushGtmEvent("founder_cta_click", { slot: "navbar", nav_lang: lang })}
+              onClick={() => pushGtmEvent(mainCtaEvent, { slot: "navbar", nav_lang: lang })}
             >
-              {founderCtaShort(lang)}
+              {mainCtaLabel}
             </Link>
           ) : ksLive ? (
             <a
@@ -350,16 +355,16 @@ const Navbar = () => {
               </div>
             ) : founderCta ? (
               <Link
-                to={FOUNDER_SIGNUP_PATH}
+                to={mainCtaPath}
                 className="block w-full px-6 py-1 no-underline"
                 style={{ fontSize: "0.72rem" }}
                 onClick={() => {
                   setMenuOpen(false);
-                  pushGtmEvent("founder_cta_click", { slot: "navbar_mobile", nav_lang: lang });
+                  pushGtmEvent(mainCtaEvent, { slot: "navbar_mobile", nav_lang: lang });
                 }}
               >
                 <span className="block py-3.5 text-center uppercase tracking-[0.2em] bg-gold" style={{ color: "#080807", fontWeight: 600 }}>
-                  {founderCtaShort(lang)}
+                  {mainCtaLabel}
                 </span>
               </Link>
             ) : ksLive ? (

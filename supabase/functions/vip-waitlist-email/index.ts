@@ -17,7 +17,7 @@ const KICKSTARTER_LIVE_AT_MS = Date.UTC(2026, 9, 29, 14, 0, 0);
 // $1 reservation (Founder Edition) stays open until the frames are sold out - keep in sync with
 // RESERVATION_SOLD_OUT / FOUNDER_EDITION.left / KICKSTARTER_END_AT_MS in src/config/kickstarter.ts.
 const RESERVATION_SOLD_OUT = false;
-const KICKSTARTER_END_AT_MS = Date.UTC(2026, 11, 4, 14, 0, 0);
+const KICKSTARTER_END_AT_MS = Date.UTC(2026, 11, 4, 4, 0, 0);
 const FOUNDER_LEFT = 8;
 const FOUNDER_RESERVE_URL =
   "https://woolet.co/en/reserve?utm_source=ml-nt-e1&utm_medium=email&utm_campaign=never_too_small";

@@ -31,7 +31,7 @@ const FOUNDER_URL =
 // Kickstarter deadline (keep in sync with KICKSTARTER_END_AT_MS in src/config/kickstarter.ts).
 // Decision 21.11.2026: from this moment the Founder frame is ordered on woolet.co
 // (Stripe, no account, ships right after the order) and nothing points to Kickstarter.
-const KICKSTARTER_END_AT_MS = Date.UTC(2026, 11, 4, 14, 0, 0)
+const KICKSTARTER_END_AT_MS = Date.UTC(2026, 11, 4, 4, 0, 0)
 const SITE_FOUNDER_URL =
   'https://woolet.co/en/founders?utm_source=woolet_site&utm_medium=email&utm_campaign=vip_reservation_paid'
 

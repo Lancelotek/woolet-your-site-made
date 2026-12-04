@@ -5,7 +5,7 @@ import SEO from "@/components/SEO";
 import Footer from "@/components/Footer";
 import KickstarterLiveRedirect from "@/components/KickstarterLiveRedirect";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
-import { FOUNDER_EDITION as F, isReservationOpen } from "@/config/kickstarter";
+import { FOUNDER_EDITION as F, founderPageOpen } from "@/config/kickstarter";
 import { DE_PRICING, formatDePrice } from "@/content/de/pricing";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
@@ -342,7 +342,7 @@ export default function DeFounders() {
     document.documentElement.lang = "de";
     return () => { document.documentElement.lang = "en"; };
   }, []);
-  if (!paid && !isReservationOpen()) return <KickstarterLiveRedirect refTag="site_de" slot="de_founders_page" />;
+  if (!founderPageOpen(params)) return <KickstarterLiveRedirect refTag="site_de" slot="de_founders_page" lang="de" />;
   return (
     <div style={{ minHeight: "100vh", background: C.bg, color: C.body, fontFamily: "Barlow, sans-serif" }}>
       <SEO

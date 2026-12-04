@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { DE_PRICING, formatDePrice, isDeReserved } from "@/content/de/pricing";
 import { pushGtmEvent } from "@/lib/gtm";
-import { isKickstarterLive, isReservationOpen, kickstarterLiveHref } from "@/config/kickstarter";
+import { bespokeCtaActive, bespokeCtaLong, bespokeCtaShort, bespokePath, isKickstarterLive, isReservationOpen, kickstarterLiveHref } from "@/config/kickstarter";
 
 type Props = {
   source: string;
@@ -40,6 +40,24 @@ export default function DeReservationCta({ source, className, variant = "button"
       }
     }
   };
+
+  // 04.12.2026: the 1 € reservation is closed; every German CTA sells Bespoke (deposit).
+  if (bespokeCtaActive()) {
+    const to = bespokePath("de");
+    const track = () => pushGtmEvent("bespoke_cta_click", { slot: source, market: "de", path: pathname });
+    if (variant === "link") {
+      return (
+        <Link to={to} onClick={track} className={className ?? "font-body text-sm text-primary underline underline-offset-4"}>
+          {bespokeCtaLong("de")}
+        </Link>
+      );
+    }
+    return (
+      <Button asChild className={variant === "compact" ? className ?? "h-10 shrink-0 rounded-sm px-4 font-body text-[12px] font-semibold uppercase tracking-[0.16em]" : `h-auto rounded-sm px-7 py-4 text-xs font-semibold uppercase tracking-[0.22em] ${className ?? ""}`}>
+        <Link to={to} onClick={track}>{variant === "compact" ? bespokeCtaShort("de") : bespokeCtaLong("de")}</Link>
+      </Button>
+    );
+  }
 
   // 20.11.2026: the 1 € reservation is open again on German pages, like the $1 one
   // on the English site (reopened 05.11). The Kickstarter link only replaces it

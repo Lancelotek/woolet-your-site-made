@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FOUNDER_EDITION, founderSignupPath, founderCtaActive, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
+import { BESPOKE_DEPOSIT_USD, FOUNDER_EDITION, bespokeCtaActive, bespokePath, founderSignupPath, founderCtaActive, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
 import { pushGtmEvent } from "@/lib/gtm";
 
 /**
@@ -27,6 +27,11 @@ const COPY: Record<string, { note: string; cta: string }> = {
   en: { note: `$${F.price} instead of $${F.srp} · ${F.left} left`, cta: "Founder Edition →" },
   pl: { note: `$${F.price} zamiast $${F.srp} · zostało ${F.left}`, cta: "Founder Edition →" },
   de: { note: "109 € statt 179 € · Versand aus Polen", cta: "Founder Edition →" },
+};
+const COPY_BESPOKE: Record<string, { note: string; cta: string }> = {
+  en: { note: "Cut to your exact width", cta: `Start with $${BESPOKE_DEPOSIT_USD} →` },
+  pl: { note: "Na Twoją szerokość", cta: `Start od $${BESPOKE_DEPOSIT_USD} →` },
+  de: { note: "Auf deine Breite gefertigt", cta: `Start mit ${BESPOKE_DEPOSIT_USD} $ →` },
 };
 const COPY_KS: Record<string, string> = {
   en: "Back us on Kickstarter →",
@@ -59,18 +64,22 @@ export default function KickstarterStickyCta() {
   const copy = COPY[lang] ?? COPY.en;
   const slot = pathname.replace(/^\/|\/$/g, "").replace(/\//g, "-") || "home";
 
-  const founder = founderCtaActive();
+  const bespoke = !founderCtaActive() && bespokeCtaActive();
+  const founder = founderCtaActive() || bespoke;
+  const shown = bespoke ? COPY_BESPOKE[lang] ?? COPY_BESPOKE.en : copy;
   const Tag = (founder ? Link : "a") as React.ElementType;
-  const target = founder
-    ? { to: founderSignupPath(lang) }
-    : { href: kickstarterLiveHref("sticky_mobile", slot) };
+  const target = bespoke
+    ? { to: bespokePath(lang) }
+    : founder
+      ? { to: founderSignupPath(lang) }
+      : { href: kickstarterLiveHref("sticky_mobile", slot) };
 
   return (
     <>
       <Tag
         {...target}
         onClick={() =>
-          pushGtmEvent(founder ? "founder_cta_click" : "ks_cta_click", { placement: "sticky_mobile", page_path: pathname })
+          pushGtmEvent(bespoke ? "bespoke_cta_click" : founder ? "founder_cta_click" : "ks_cta_click", { placement: "sticky_mobile", page_path: pathname })
         }
         className={`sticky-mobile-cta md:hidden fixed bottom-0 left-0 right-0 flex items-center justify-between no-underline transition-all duration-300 ease-out ${
           visible ? "translate-y-0 opacity-100 pointer-events-auto" : "translate-y-full opacity-0 pointer-events-none"
@@ -87,9 +96,9 @@ export default function KickstarterStickyCta() {
           fontFamily: "'Barlow', sans-serif",
         }}
       >
-        {founder && <span style={{ fontWeight: 400, fontSize: 12, color: "rgba(0,0,0,0.72)" }}>{copy.note}</span>}
+        {founder && <span style={{ fontWeight: 400, fontSize: 12, color: "rgba(0,0,0,0.72)" }}>{shown.note}</span>}
         <span style={{ fontWeight: 600, fontSize: 13, letterSpacing: "0.5px", marginLeft: founder ? undefined : "auto", marginRight: founder ? undefined : "auto" }}>
-          {founder ? copy.cta : COPY_KS[lang] ?? COPY_KS.en}
+          {founder ? shown.cta : COPY_KS[lang] ?? COPY_KS.en}
         </span>
       </Tag>
     </>

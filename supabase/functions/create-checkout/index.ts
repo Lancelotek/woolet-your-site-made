@@ -9,8 +9,13 @@ const corsHeaders = {
 // $1 reservation reopened 05.11.2026, open until the campaign deadline (Fri 04.12.2026).
 // Decision 16.11.2026 + 21.11.2026: the $1 reservation and the Founder order on woolet.co stay
 // open after the Kickstarter deadline, until the Founder frames are sold out.
-// Keep in sync with RESERVATION_SOLD_OUT in src/config/kickstarter.ts.
+// Founder Edition stock: true only when the Founder frames are sold out (the stock cap
+// below also stops sales at the limit). Not the same as the $1 reservation switch.
 const RESERVATION_SOLD_OUT = false;
+// $1 reservation closed 04.12.2026 (ads moved to the Bespoke deposit). Founder orders from
+// people who already paid $1 / hold the email link still go through createFounderSession.
+// Keep in sync with RESERVATION_SOLD_OUT in src/config/kickstarter.ts.
+const DOLLAR_RESERVATION_CLOSED = true;
 const DEPOSIT_PRICE_IDS = new Set(["founding_member_deposit_1usd", "founding_member_deposit_1eur"]);
 // German 1 € reservation, embedded on /de pages (21.11.2026). Inline price, so no
 // Stripe Price object is needed in either environment. metadata.market = "de"
@@ -140,7 +145,7 @@ Deno.serve(async (req) => {
 
     // $1 founder reservation closes only when the Founder frames are sold out
     // (keep in sync with RESERVATION_SOLD_OUT in src/config/kickstarter.ts).
-    if (DEPOSIT_PRICE_IDS.has(body.priceId) && RESERVATION_SOLD_OUT) {
+    if (DEPOSIT_PRICE_IDS.has(body.priceId) && (RESERVATION_SOLD_OUT || DOLLAR_RESERVATION_CLOSED)) {
       return new Response(JSON.stringify({ error: "reservation_closed", kickstarter_url: KICKSTARTER_URL }), {
         status: 410,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

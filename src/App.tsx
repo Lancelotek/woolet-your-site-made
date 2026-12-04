@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import CookieBanner from "@/components/CookieBanner";
 import KickstarterLiveBar from "@/components/KickstarterLiveBar";
+import { bespokeCtaActive } from "@/config/kickstarter";
 import KickstarterStickyCta from "@/components/KickstarterStickyCta";
 import PageViewTracker from "@/components/PageViewTracker";
 import Redirects from "@/components/Redirects";
@@ -276,8 +277,8 @@ const App = () => (
           <Route path="/en/lp/why-glasses-fail" element={<AdvertorialPage />} />
           <Route path="/en/lp/wide-bridge-fit-guide" element={<WideBridgeFitGuide />} />
           <Route path="/en/lp/5-reasons" element={<ListiclePage />} />
-          <Route path="/en/lp/kickstarter" element={<KickstarterPrelaunch />} />
-           <Route path="/de/lp/kickstarter" element={<DeKickstarter />} />
+          <Route path="/en/lp/kickstarter" element={bespokeCtaActive() ? <RedirectKeepQuery to="/en/bespoke" /> : <KickstarterPrelaunch />} />
+           <Route path="/de/lp/kickstarter" element={bespokeCtaActive() ? <RedirectKeepQuery to="/de/bespoke" /> : <DeKickstarter />} />
           <Route path="/de/kollektion" element={<DeCollection />} />
           <Route path="/de/produkte/007" element={<DeProduct modelId="007" />} />
           <Route path="/de/produkte/009" element={<DeProduct modelId="009" />} />
@@ -287,7 +288,7 @@ const App = () => (
           {/* Cited by AI assistants but never existed as DE pages. */}
           <Route path="/de/xxl" element={<RedirectKeepQuery to="/de/brillen-fuer-grosse-koepfe" />} />
           <Route path="/de/xxl/extra-wide-frames" element={<RedirectKeepQuery to="/de/brillen-fuer-grosse-koepfe" />} />
-          <Route path="/en/lp/kickstarter/vip-confirmed" element={<KickstarterVipConfirmed />} />
+          <Route path="/en/lp/kickstarter/vip-confirmed" element={bespokeCtaActive() ? <RedirectKeepQuery to="/en/bespoke" /> : <KickstarterVipConfirmed />} />
           <Route path="/en/products/007" element={<ProductPage007 />} />
           <Route path="/en/products/009" element={<ProductPage009 />} />
           <Route path="/en/products/bespoke" element={<ProductPageBespoke />} />

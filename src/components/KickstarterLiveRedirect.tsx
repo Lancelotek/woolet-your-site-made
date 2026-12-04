@@ -1,15 +1,18 @@
 import { useEffect } from "react";
-import { isKickstarterEnded, kickstarterLiveHref } from "@/config/kickstarter";
+import { bespokePath, isKickstarterEnded, kickstarterLiveHref } from "@/config/kickstarter";
 import { pushGtmEvent } from "@/lib/gtm";
 
 /**
- * Replaces a closed $1 reservation surface after launch: sends the visitor
- * straight to the live campaign, with a visible link if the redirect is blocked.
+ * Replaces a closed $1 reservation surface. While the campaign was live it sent the
+ * visitor to Kickstarter; after it (decision 04.12.2026) closed surfaces go to Bespoke,
+ * which starts with a deposit. The query string (utm_*, fbclid, gclid) is kept so ad
+ * and email attribution survive the hop.
  */
-export default function KickstarterLiveRedirect({ refTag, slot }: { refTag: string; slot: string }) {
-  // After the campaign there is no Kickstarter to send people to: closed surfaces go to the home page.
+export default function KickstarterLiveRedirect({ refTag, slot, lang = "en" }: { refTag: string; slot: string; lang?: string }) {
   const ended = isKickstarterEnded();
-  const href = ended ? "/en" : kickstarterLiveHref(refTag, slot);
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  const href = ended ? `${bespokePath(lang)}${search}` : kickstarterLiveHref(refTag, slot);
+  const de = lang === "de";
   useEffect(() => {
     pushGtmEvent("kickstarter_live_redirect", { slot });
     window.location.replace(href);
@@ -31,9 +34,15 @@ export default function KickstarterLiveRedirect({ refTag, slot }: { refTag: stri
         fontFamily: "Barlow, sans-serif",
       }}
     >
-      <p style={{ margin: 0, fontSize: 18 }}>{ended ? "The Founder Edition is sold out." : "Woolet is live on Kickstarter."}</p>
+      <p style={{ margin: 0, fontSize: 18, maxWidth: 520, lineHeight: 1.5 }}>
+        {ended
+          ? de
+            ? "Die Founder Edition ist geschlossen. Woolet Bespoke ist offen - auf deine Breite gefertigt, Start mit 49 $ Anzahlung."
+            : "The Founder Edition is closed. Woolet Bespoke is open - cut to your exact width, start with a $49 deposit."
+          : "Woolet is live on Kickstarter."}
+      </p>
       <a href={href} style={{ color: "#CAA449", textDecoration: "underline", textUnderlineOffset: 4 }}>
-        {ended ? "Go to woolet.co" : "Go to the campaign"}
+        {ended ? (de ? "Brille gestalten" : "Design your frame") : "Go to the campaign"}
       </a>
     </main>
   );

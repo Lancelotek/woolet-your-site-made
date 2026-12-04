@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FOUNDER_EDITION as F, isKickstarterEnded } from "@/config/kickstarter";
+import { FOUNDER_EDITION as F, bespokeCtaActive, isKickstarterEnded } from "@/config/kickstarter";
 
 /**
  * Founding-member value props — mirrors the Kickstarter LP.
@@ -21,6 +21,8 @@ const BENEFITS_DE: { title: string; sub: string }[] = [
 ];
 
 export const FoundingBenefits = ({ compact = false, lang = "en" }: { compact?: boolean; lang?: string }) => {
+  // 04.12.2026: the Founder offer is closed to the public - no Founder perks next to Bespoke CTAs.
+  if (bespokeCtaActive()) return null;
   const benefits = lang === "de" ? BENEFITS_DE : benefitsEn(isKickstarterEnded());
   return (
     <div

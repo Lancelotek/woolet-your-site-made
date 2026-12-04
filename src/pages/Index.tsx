@@ -15,7 +15,7 @@ import SEO from "@/components/SEO";
 import HeroSymptoms from "@/components/HeroSymptoms";
 import { prefersReducedMotion } from "@/hooks/use-motion-once";
 import { pushGtmEvent } from "@/lib/gtm";
-import { founderCtaActive, founderCtaLong, founderSignupPath, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
+import { bespokeCtaActive, bespokeCtaLong, bespokePath, founderCtaActive, founderCtaLong, founderSignupPath, isKickstarterLive, kickstarterLiveHref } from "@/config/kickstarter";
 import { ksLiveCta } from "@/components/KickstarterLiveBar";
 import KickstarterFundedBadge from "@/components/KickstarterFundedBadge";
 import { isValidLang, dirForLang, type Lang } from "@/lib/i18n";
@@ -51,66 +51,66 @@ const seoData: Record<Lang, { title: string; description: string; ogDescription:
   en: {
     title: "Woolet - Mazzucchelli Acetate Eyewear for Wide Faces (155 mm+)",
     description:
-      "Too wide for Ray-Ban or Warby Parker? Woolet glasses finally fit. Mazzucchelli acetate, hand made in the EU. Pre-order for $114 (40% off).",
+      "Too wide for Ray-Ban or Warby Parker? Woolet glasses finally fit. Mazzucchelli acetate, hand made in the EU. Bespoke cut to your width, from a $49 deposit.",
     ogDescription:
-      "Woolet - Mazzucchelli acetate eyewear for wide faces (155–161 mm). Hand made in the EU. Pre-order for $114 and save 40%.",
+      "Woolet - Mazzucchelli acetate eyewear for wide faces (155–161 mm). Hand made in the EU. Bespoke cut to your exact width - start with a $49 deposit.",
 
   },
   pl: {
     title: "Woolet - Oprawy z octanu Mazzucchelli dla szerokich twarzy (155 mm+)",
     description:
-      "Za szeroka twarz na Ray-Ban czy Warby Parker? Oprawy Woolet wreszcie pasują. Octan Mazzucchelli, ręcznie w UE. Pre-order za $114 (40% zniżki).",
+      "Za szeroka twarz na Ray-Ban czy Warby Parker? Oprawy Woolet wreszcie pasują. Octan Mazzucchelli, ręcznie w UE. Bespoke na Twoją szerokość, start od depozytu $49.",
     ogDescription:
-      "Woolet - oprawy z octanu Mazzucchelli dla szerokich twarzy (155–161 mm). Ręcznie w UE. Pre-order za $114 z 40% rabatem.",
+      "Woolet - oprawy z octanu Mazzucchelli dla szerokich twarzy (155–161 mm). Ręcznie w UE. Bespoke na Twoją szerokość - start od depozytu $49.",
   },
   fr: {
     title: "Woolet - Montures en acétate Mazzucchelli pour visages larges (155 mm+)",
     description:
-      "Trop large pour Ray-Ban ou Warby Parker ? Les montures Woolet s'ajustent enfin. Acétate Mazzucchelli, fabriqué à la main dans l'UE. Précommande à $114 (-40%).",
+      "Trop large pour Ray-Ban ou Warby Parker ? Les montures Woolet s'ajustent enfin. Acétate Mazzucchelli, fabriqué à la main dans l'UE. Sur mesure à votre largeur, dès un acompte de $49.",
     ogDescription:
-      "Woolet - montures en acétate Mazzucchelli pour visages larges (155–161 mm). Fabriquées à la main dans l'UE. Précommande à $114 (-40%).",
+      "Woolet - montures en acétate Mazzucchelli pour visages larges (155–161 mm). Fabriquées à la main dans l'UE. Sur mesure à votre largeur, dès un acompte de $49.",
   },
   es: {
     title: "Woolet - Monturas de acetato Mazzucchelli para caras anchas (155 mm+)",
     description:
-      "¿Demasiado ancho para Ray-Ban o Warby Parker? Las monturas Woolet por fin encajan. Acetato Mazzucchelli, hecho a mano en la UE. Reserva por $114 (40% off).",
+      "¿Demasiado ancho para Ray-Ban o Warby Parker? Las monturas Woolet por fin encajan. Acetato Mazzucchelli, hecho a mano en la UE. A medida de tu anchura, desde un depósito de $49.",
     ogDescription:
-      "Woolet - monturas de acetato Mazzucchelli para caras anchas (155–161 mm). Hechas a mano en la UE. Reserva por $114 (40% de descuento).",
+      "Woolet - monturas de acetato Mazzucchelli para caras anchas (155–161 mm). Hechas a mano en la UE. A medida de tu anchura, desde un depósito de $49.",
   },
   de: {
     title: "Brillen für breite Gesichter und große Köpfe | Woolet",
     description:
-      "Woolet Brillen mit 158 mm Frontbreite. Mazzucchelli-Acetat, handgefertigt in der EU. Founding-Preis 109 € inkl. MwSt.",
+      "Woolet Brillen mit 158 mm Frontbreite. Mazzucchelli-Acetat, handgefertigt in der EU. Nach Maß auf deine Breite, Start mit 49 $ Anzahlung.",
     ogDescription:
-      "Woolet Brillen mit 158 mm Frontbreite. Mazzucchelli-Acetat, handgefertigt in der EU. Founding-Preis 109 € inkl. MwSt.",
+      "Woolet Brillen mit 158 mm Frontbreite. Mazzucchelli-Acetat, handgefertigt in der EU. Nach Maß auf deine Breite, Start mit 49 $ Anzahlung.",
   },
   ar: {
     title: "Woolet - نظارات أسيتات Mazzucchelli للوجوه العريضة (155 ملم+)",
     description:
-      "وجهك عريض على Ray-Ban أو Warby Parker؟ نظارات Woolet تناسبك أخيراً. أسيتات Mazzucchelli، صناعة يدوية في الاتحاد الأوروبي. احجز مسبقاً بـ $114 (خصم 40%).",
+      "وجهك عريض على Ray-Ban أو Warby Parker؟ نظارات Woolet تناسبك أخيراً. أسيتات Mazzucchelli، صناعة يدوية في الاتحاد الأوروبي. مصممة حسب مقاسك، ابدأ بعربون $49.",
     ogDescription:
-      "Woolet - نظارات أسيتات Mazzucchelli للوجوه العريضة (155–161 ملم). صناعة يدوية في الاتحاد الأوروبي. احجز مسبقاً بـ $114 (خصم 40%).",
+      "Woolet - نظارات أسيتات Mazzucchelli للوجوه العريضة (155–161 ملم). صناعة يدوية في الاتحاد الأوروبي. مصممة حسب مقاسك، ابدأ بعربون $49.",
   },
   ja: {
     title: "Woolet - 幅広い顔のためのMazzucchelliアセテートアイウェア (155mm以上)",
     description:
-      "Ray-BanやWarby Parkerが幅広すぎ？ Wooletメガネがついにフィット。Mazzucchelliアセテート、EUで手作り。$114で先行予約（40%オフ）。",
+      "Ray-BanやWarby Parkerが幅広すぎ？ Wooletメガネがついにフィット。Mazzucchelliアセテート、EUで手作り。あなたの幅に合わせたビスポーク、$49のデポジットから。",
     ogDescription:
-      "Woolet - 幅広い顔のためのMazzucchelliアセテートアイウェア (155–161mm)。EUで手作り。$114で先行予約（40%オフ）。",
+      "Woolet - 幅広い顔のためのMazzucchelliアセテートアイウェア (155–161mm)。EUで手作り。あなたの幅に合わせたビスポーク、$49のデポジットから。",
   },
   nl: {
     title: "Woolet - Mazzucchelli-acetaatmonturen voor brede gezichten (155 mm+)",
     description:
-      "Te breed voor Ray-Ban of Warby Parker? Woolet-monturen passen eindelijk. Mazzucchelli-acetaat, handgemaakt in de EU. Pre-order voor $114 (40% korting).",
+      "Te breed voor Ray-Ban of Warby Parker? Woolet-monturen passen eindelijk. Mazzucchelli-acetaat, handgemaakt in de EU. Op maat van jouw breedte, vanaf een aanbetaling van $49.",
     ogDescription:
-      "Woolet - Mazzucchelli-acetaatbrillen voor brede gezichten (155–161 mm). Handgemaakt in de EU. Pre-order voor $114 (40% korting).",
+      "Woolet - Mazzucchelli-acetaatbrillen voor brede gezichten (155–161 mm). Handgemaakt in de EU. Op maat van jouw breedte, vanaf een aanbetaling van $49.",
   },
   ko: {
     title: "Woolet - 대두 안경테, 마주켈리 아세테이트 (155mm+)",
     description:
-      "레이밴이나 와비파커가 좁게 느껴지나요? Woolet 프레임은 마침내 맞습니다. 이탈리아 마주켈리 아세테이트, EU 수제 제작. $114 선주문 (40% 할인).",
+      "레이밴이나 와비파커가 좁게 느껴지나요? Woolet 프레임은 마침내 맞습니다. 이탈리아 마주켈리 아세테이트, EU 수제 제작. 내 얼굴 너비에 맞춘 비스포크, $49 디파짓으로 시작.",
     ogDescription:
-      "Woolet - 대두 안경테, 마주켈리 아세테이트 (155–161mm). EU 수제 제작. $114 선주문 (40% 할인).",
+      "Woolet - 대두 안경테, 마주켈리 아세테이트 (155–161mm). EU 수제 제작. 내 얼굴 너비에 맞춘 비스포크, $49 디파짓으로 시작.",
   },
 };
 
@@ -773,11 +773,11 @@ const Index = () => {
 
               <div className="order-2 lg:order-none flex flex-col sm:flex-row gap-3 lg:pt-2">
 
-                {founderCtaActive() ? (
+                {founderCtaActive() || bespokeCtaActive() ? (
                 <Link
-                  to={founderSignupPath(lang)}
+                  to={founderCtaActive() ? founderSignupPath(lang) : bespokePath(lang)}
                   onClick={() => {
-                    pushGtmEvent("hero_cta_primary_click", { location: "home_hero", dest: "founder_signup" });
+                    pushGtmEvent("hero_cta_primary_click", { location: "home_hero", dest: founderCtaActive() ? "founder_signup" : "bespoke" });
                     if (heroTracked) trackHeroCtaClick(heroVariant.id, "join_list");
                   }}
                   className="woolet-cta-lift inline-flex items-center justify-center uppercase tracking-[0.22em] no-underline bg-gold hover:bg-gold-light"
@@ -789,7 +789,7 @@ const Index = () => {
                     padding: "18px 28px",
                   }}
                 >
-                  {founderCtaLong(lang)} →
+                  {founderCtaActive() ? founderCtaLong(lang) : bespokeCtaLong(lang)} →
                 </Link>
                 ) : isKickstarterLive() ? (
                 <a

@@ -4,7 +4,7 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe
 import SEO from "@/components/SEO";
 import KickstarterLiveRedirect from "@/components/KickstarterLiveRedirect";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
-import { FOUNDER_EDITION as F, isReservationOpen } from "@/config/kickstarter";
+import { FOUNDER_EDITION as F, founderPageOpen } from "@/config/kickstarter";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
 import { buildPurchaseAttribution, trackInitiateCheckoutOnce } from "@/lib/meta-capi";
@@ -335,7 +335,7 @@ function Checkout() {
 export default function Founders() {
   const [params] = useSearchParams();
   const paid = params.get("paid") === "1";
-  if (!paid && !isReservationOpen()) return <KickstarterLiveRedirect refTag="site_founders" slot="founders_page" />;
+  if (!founderPageOpen(params)) return <KickstarterLiveRedirect refTag="site_founders" slot="founders_page" />;
   return (
     <div style={{ minHeight: "100vh", background: C.bg, color: C.body, fontFamily: "Barlow, sans-serif" }}>
       <SEO
